@@ -1,6 +1,16 @@
 # management-service
 Backend service for the management system of Fundación Siervos de Yahvé
 
+## API Documentation (Swagger UI)
+Once the Spring Boot application is running, you can access the interactive API documentation via Swagger UI.
+
+* **Local URL:** `http://localhost:${SERVER_PORT}/v1/management/swagger-ui/index.html`
+  *(Note: Replaced `${SERVER_PORT}` with `8055` if you are using the default local configuration).*
+
+The OpenAPI documentation automatically detects and displays all available endpoints under the `/v1/management` context path.
+
+---
+
 ## Local Development Environment
 
 ### Database Management (Docker Compose)
