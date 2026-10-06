@@ -1,2 +1,34 @@
 # management-service
 Backend service for the management system of Fundación Siervos de Yahvé
+
+## Local Development Environment
+
+### Database Management (Docker Compose)
+To manage the local MySQL environment, run the following commands from the project root directory:
+
+* **Start the database in the background:**
+  ```bash
+  docker compose up -d
+  ```
+* **Stop the database preserving existing data:**
+  ```bash
+  docker compose down
+  ```
+* **Reset the database from scratch (Deletes all tables, data, and volumes):**
+  ```bash
+  docker compose down -v && docker compose up -d
+  ```
+
+---
+
+### Database Migration Convention (Flyway)
+To maintain structural consistency, the project uses a strict sequential naming convention managed automatically by Spring Boot during application startup:
+
+* **Migration files path:** `src/main/resources/db/migration/`
+* **Naming pattern:** `V{Sequential_Number}__{TICKET}{Short-Description}.sql`
+    * *Critical requirement:* Ensure a **double underscore (`__`)** is placed immediately after the sequential number.
+* **Examples:**
+    * `V1__FND42-initial-products-configuration.sql`
+    * `V2__FND45-create-users-table.sql`
+
+**Rule of engagement:** Never modify or edit a `.sql` migration file that has already been merged into the `main` branch. If a table structure needs modification, create a new sequential migration file instead (e.g., `V3`).
