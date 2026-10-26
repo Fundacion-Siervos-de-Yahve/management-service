@@ -4,9 +4,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SupplierCodeFormatterTest {
 
@@ -32,15 +34,18 @@ class SupplierCodeFormatterTest {
     }
 
     @ParameterizedTest
-    @NullAndEmptySource
-    @CsvSource({
-            "P",
-            "PR",
-            "PRXX",
-            "ABC12",
-    })
-    @DisplayName("Should return 0 when code is null, empty, or has an invalid format (Edge Cases)")
-    void shouldReturnZeroForInvalidCodes(String invalidCode) {
-        assertEquals(0, formatter.extractNumericPart(invalidCode));
+    @NullSource
+    @DisplayName("Should return 0 when code is null")
+    void shouldReturnZeroForNullCode(String nullCode) {
+        assertEquals(0, formatter.extractNumericPart(nullCode));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"P", "PR", "PRXX", "ABC12", ""})
+    @DisplayName("Should throw IllegalArgumentException when code format is wrong")
+    void shouldThrowExceptionForInvalidCodes(String invalidCode) {
+        assertThrows(IllegalArgumentException.class, () ->
+                formatter.extractNumericPart(invalidCode)
+        );
     }
 }

@@ -34,7 +34,7 @@ public class SupplierService {
 
         log.info("New Supplier created {}", newSupplier.getCode());
 
-        return SupplierResponseDTO.of(newSupplier, supplierRequest);
+        return SupplierResponseDTO.ofCreated(newSupplier, supplierRequest);
     }
 
     @Transactional(readOnly = true)
@@ -43,7 +43,7 @@ public class SupplierService {
 
         return supplierRepository.findAll()
                 .stream()
-                .map(supplier -> SupplierResponseDTO.of(supplier, null))
+                .map(supplier -> SupplierResponseDTO.of(supplier))
                 .toList();
     }
 
@@ -52,7 +52,7 @@ public class SupplierService {
         Supplier supplier = supplierRepository.findById(id)
                 .orElseThrow(() -> new SupplierNotFoundException(id));
 
-        if (!supplier.getCode().equalsIgnoreCase(supplierRequestDTO.code())
+        if (supplier.getCode() != null && !supplier.getCode().equalsIgnoreCase(supplierRequestDTO.code())
                 && supplierRepository.existsByCode(supplierRequestDTO.code())) {
             throw new SupplierCodeAlreadyExistsException(supplierRequestDTO.code());
         }
@@ -60,7 +60,7 @@ public class SupplierService {
         supplier.setCode(supplierRequestDTO.code());
         supplier.setName(supplierRequestDTO.name());
 
-        return SupplierResponseDTO.of(supplier, null);
+        return SupplierResponseDTO.ofCreated(supplier, null);
     }
 
     private String generateSupplierCode(SupplierRequestDTO supplierRequest) {

@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@RestController()
+@RestController
 @RequestMapping("/suppliers")
 public class SupplierController {
-    private SupplierService supplierService;
+    private final SupplierService supplierService;
 
     public SupplierController(SupplierService supplierService) {
         this.supplierService = supplierService;
@@ -29,8 +29,7 @@ public class SupplierController {
 
     @GetMapping
     public ResponseEntity<List<SupplierResponseDTO>> getAllSuppliers() {
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(supplierService.getAllSuppliers());
+        return ResponseEntity.ok().body(supplierService.getAllSuppliers());
     }
 
     @PutMapping("/{supplierId}")
@@ -38,7 +37,6 @@ public class SupplierController {
             @PathVariable Long supplierId,
             @Valid @RequestBody SupplierRequestDTO supplierRequest) {
 
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(supplierService.updateSupplier(supplierId, supplierRequest));
+        return ResponseEntity.ok().body(supplierService.updateSupplier(supplierId, supplierRequest));
     }
 }

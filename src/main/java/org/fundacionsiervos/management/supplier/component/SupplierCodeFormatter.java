@@ -15,14 +15,19 @@ public class SupplierCodeFormatter {
     }
 
     public int extractNumericPart(String code) {
-        if (code == null || code.length() <= PREFIX.length()) {
+        if (code == null) {
             return 0;
         }
+
+        if (!code.startsWith(PREFIX) || code.length() <= PREFIX.length()) {
+            throw new IllegalArgumentException("Invalid supplier code: " + code);
+        }
+
         try {
             return Integer.parseInt(code.substring(PREFIX.length()));
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException exception) {
             log.warn("Bad code format: {}", code);
-            return 0;
+            throw new IllegalArgumentException("Invalid supplier code: " + code, exception);
         }
     }
 }

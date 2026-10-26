@@ -12,7 +12,16 @@ public record SupplierResponseDTO (
             "El código solicitado '%s' no pudo ser asignado. " +
             "Se generó automáticamente el consecutivo disponible.";
 
-    public static SupplierResponseDTO of(Supplier supplier, SupplierRequestDTO request) {
+    public static SupplierResponseDTO of(Supplier supplier) {
+        return new SupplierResponseDTO(
+                supplier.getId(),
+                supplier.getCode(),
+                supplier.getName(),
+                null
+        );
+    }
+
+    public static SupplierResponseDTO ofCreated(Supplier supplier, SupplierRequestDTO request) {
         String warning = null;
 
         if (request != null && request.hasCode() && !request.code().equalsIgnoreCase(supplier.getCode())) {
