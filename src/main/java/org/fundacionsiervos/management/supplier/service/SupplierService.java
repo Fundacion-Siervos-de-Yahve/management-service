@@ -1,6 +1,7 @@
 package org.fundacionsiervos.management.supplier.service;
 
 import lombok.extern.slf4j.Slf4j;
+import org.fundacionsiervos.management.supplier.component.SupplierCodeFormatter;
 import org.fundacionsiervos.management.supplier.dto.SupplierRequestDTO;
 import org.fundacionsiervos.management.supplier.dto.SupplierResponseDTO;
 import org.fundacionsiervos.management.supplier.entity.Supplier;
@@ -10,10 +11,12 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 public class SupplierService {
-    private SupplierRepository supplierRepository;
+    private final SupplierRepository supplierRepository;
+    private final SupplierCodeFormatter supplierCodeFormatter;
 
-    public SupplierService (SupplierRepository supplierRepository) {
+    public SupplierService(SupplierRepository supplierRepository, SupplierCodeFormatter supplierCodeFormatter) {
         this.supplierRepository = supplierRepository;
+        this.supplierCodeFormatter = supplierCodeFormatter;
     }
 
     public SupplierResponseDTO createSupplier(SupplierRequestDTO supplierRequest) {
@@ -23,41 +26,29 @@ public class SupplierService {
                 new Supplier(finalCode, supplierRequest.name())
         );
 
-        log.info("New Supplier created {}", newSupplier);
+        log.info("New Supplier created {}", newSupplier.getCode());
 
-        String warning = null;
-
-        if (supplierRequest.hasCode() && !supplierRequest.code().equalsIgnoreCase(finalCode)) {
-            warning = "El código solicitado '" + supplierRequest.code() + "' no pudo ser asignado. Se generó automáticamente el consecutivo disponible.";
-        }
-
-        return new SupplierResponseDTO(
-                newSupplier.getCode(),
-                newSupplier.getName(),
-                warning
-        );
+        return SupplierResponseDTO.of(newSupplier, supplierRequest);
     }
 
     private String generateSupplierCode(SupplierRequestDTO supplierRequest) {
-        String maxCode = supplierRepository.findMaxCode();
-        int lastCode = 0;
-
-        if (maxCode != null) {
-            lastCode = Integer.parseInt(maxCode.substring(2));
-        }
-
-        int newCode = lastCode + 1;
+        int nextAvailableCode = getNextCode();
 
         if (supplierRequest.hasCode()) {
-            int requestedNum = supplierRequest.getNumericValueFromCode();
-
+            int requestedNum = supplierCodeFormatter.extractNumericPart(supplierRequest.code());
             boolean exists = supplierRepository.existsById(supplierRequest.code());
 
-            if (requestedNum >= newCode && !exists) {
-                newCode = requestedNum;
+            if (requestedNum >= nextAvailableCode && !exists) {
+                nextAvailableCode = requestedNum;
             }
         }
 
-        return "PR" + String.format("%02d", newCode);
+        return supplierCodeFormatter.format(nextAvailableCode);
     }
+
+    private int getNextCode() {
+        String maxCode = supplierRepository.findMaxCode();
+        return supplierCodeFormatter.extractNumericPart(maxCode) + 1;
+    }
+
 }

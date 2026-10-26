@@ -21,8 +21,4 @@ public record SupplierRequestDTO (
         return StringUtils.hasText(code);
     }
 
-    @Hidden
-    public int getNumericValueFromCode() {
-        return Integer.parseInt(this.code.substring(2));
-    }
 }
