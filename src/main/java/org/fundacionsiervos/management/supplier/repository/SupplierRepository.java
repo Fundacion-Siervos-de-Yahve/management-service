@@ -12,6 +12,10 @@ public interface SupplierRepository extends JpaRepository <Supplier, Long> {
     Optional<Supplier> findByCode(String code);
     boolean existsByCode(String code);
 
-    @Query("SELECT MAX(s.code) FROM Supplier s")
-    String findMaxCode();
+    @Query(value = """
+        SELECT MAX(CAST(SUBSTRING(code, 3) AS UNSIGNED))
+        FROM suppliers
+        WHERE code REGEXP '^PR[0-9]+$'
+        """, nativeQuery = true)
+    Integer findMaxNumericCode();
 }

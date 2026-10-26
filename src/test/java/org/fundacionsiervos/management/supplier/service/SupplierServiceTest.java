@@ -41,7 +41,7 @@ class SupplierServiceTest {
         // Arrange
         SupplierRequestDTO request = new SupplierRequestDTO(null, "Supplier Alpha");
 
-        when(supplierRepository.findMaxCode()).thenReturn("PR04");
+        when(supplierRepository.findMaxNumericCode()).thenReturn(4);
 
         when(supplierRepository.save(any(Supplier.class))).thenAnswer(invocation -> {
             Supplier supplierToSave = invocation.getArgument(0);
@@ -64,7 +64,7 @@ class SupplierServiceTest {
         // Arrange
         SupplierRequestDTO request = new SupplierRequestDTO("PR10", "Supplier Beta");
 
-        when(supplierRepository.findMaxCode()).thenReturn("PR04");
+        when(supplierRepository.findMaxNumericCode()).thenReturn(4);
         when(supplierRepository.existsByCode("PR10")).thenReturn(false);
         when(supplierRepository.save(any(Supplier.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -78,12 +78,12 @@ class SupplierServiceTest {
     }
 
     @Test
-    @DisplayName("Should reassign code and return warning when requested code already exists (Edge Case)")
+    @DisplayName("Should reassign code and return warning when requested code already exists")
     void shouldReassignCodeAndReturnWarningWhenCodeExists() {
         // Arrange
         SupplierRequestDTO request = new SupplierRequestDTO("PR10", "Supplier Gamma");
 
-        when(supplierRepository.findMaxCode()).thenReturn("PR04");
+        when(supplierRepository.findMaxNumericCode()).thenReturn(4);
         when(supplierRepository.existsByCode("PR10")).thenReturn(true);
         when(supplierRepository.save(any(Supplier.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -98,12 +98,12 @@ class SupplierServiceTest {
     }
 
     @Test
-    @DisplayName("Should start from PR01 when database is completely empty (Edge Case)")
-    void shouldStartFromZeroOneWhenDbIsEmpty() {
+    @DisplayName("Should start from PR01 when database is completely empty")
+    void shouldStartFromPr01WhenDatabaseIsEmpty() {
         // Arrange
         SupplierRequestDTO request = new SupplierRequestDTO(null, "First Supplier");
 
-        when(supplierRepository.findMaxCode()).thenReturn(null);
+        when(supplierRepository.findMaxNumericCode()).thenReturn(null);
         when(supplierRepository.save(any(Supplier.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 

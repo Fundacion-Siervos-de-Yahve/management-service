@@ -84,13 +84,13 @@ public class SupplierService {
     }
 
     private int getNextCode() {
-        String maxCode = supplierRepository.findMaxCode();
+        Integer maxCode = supplierRepository.findMaxNumericCode();
 
         if (maxCode == null) {
             return 1;
         }
 
-        return supplierCodeFormatter.extractNumericPart(maxCode) + 1;
+        return maxCode + 1;
     }
 
 }
