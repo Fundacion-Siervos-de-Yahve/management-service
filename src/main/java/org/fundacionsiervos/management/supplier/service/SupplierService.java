@@ -84,13 +84,8 @@ public class SupplierService {
     }
 
     private int getNextCode() {
-        Integer maxCode = supplierRepository.findMaxNumericCode();
-
-        if (maxCode == null) {
-            return 1;
-        }
-
-        return maxCode + 1;
+        Integer maxNumericCode = supplierRepository.findMaxNumericCode();
+        return maxNumericCode == null ? 1 : maxNumericCode + 1;
     }
 
 }
