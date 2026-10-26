@@ -24,7 +24,7 @@ public record SupplierResponseDTO (
     public static SupplierResponseDTO ofCreated(Supplier supplier, SupplierRequestDTO request) {
         String warning = null;
 
-        if (request != null && request.hasCode() && !request.code().equalsIgnoreCase(supplier.getCode())) {
+        if (request.hasCode() && !request.code().equalsIgnoreCase(supplier.getCode())) {
             warning = String.format(WARNING_TEMPLATE, request.code());
         }
 

@@ -52,13 +52,15 @@ public class SupplierService {
         Supplier supplier = supplierRepository.findById(id)
                 .orElseThrow(() -> new SupplierNotFoundException(id));
 
-        if (supplier.getCode() != null && !supplier.getCode().equalsIgnoreCase(supplierRequestDTO.code())
-                && supplierRepository.existsByCode(supplierRequestDTO.code())) {
-            throw new SupplierCodeAlreadyExistsException(supplierRequestDTO.code());
-        }
-
         if (supplierRequestDTO.hasCode()) {
-            supplier.setCode(supplierRequestDTO.code());
+            String requestedCode = supplierRequestDTO.code();
+
+            if (!supplier.getCode().equalsIgnoreCase(requestedCode)
+                    && supplierRepository.existsByCode(requestedCode)) {
+                throw new SupplierCodeAlreadyExistsException(requestedCode);
+            }
+
+            supplier.setCode(requestedCode);
         }
 
         supplier.setName(supplierRequestDTO.name());
