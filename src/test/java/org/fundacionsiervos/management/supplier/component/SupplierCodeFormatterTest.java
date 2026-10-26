@@ -35,9 +35,12 @@ class SupplierCodeFormatterTest {
 
     @ParameterizedTest
     @NullSource
-    @DisplayName("Should return 0 when code is null")
-    void shouldReturnZeroForNullCode(String nullCode) {
-        assertEquals(0, formatter.extractNumericPart(nullCode));
+    @DisplayName("Should reject a null supplier code")
+    void shouldRejectNullCode(String nullCode) {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> formatter.extractNumericPart(nullCode)
+        );
     }
 
     @ParameterizedTest

@@ -1,7 +1,6 @@
 package org.fundacionsiervos.management.supplier.dto;
 
-import io.swagger.v3.oas.annotations.Hidden;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.util.StringUtils;
@@ -14,7 +13,8 @@ public record SupplierRequestDTO (
         )
         String code,
 
-        @NotNull(message = "El nombre del proveedor es obligatorio.")
+        @NotBlank(message = "El nombre del proveedor es obligatorio.")
+        @Size(max = 150)
         String name
 ) {
     public boolean hasCode () {

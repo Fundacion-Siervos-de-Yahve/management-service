@@ -15,11 +15,9 @@ public class SupplierCodeFormatter {
     }
 
     public int extractNumericPart(String code) {
-        if (code == null) {
-            return 0;
-        }
-
-        if (!code.startsWith(PREFIX) || code.length() <= PREFIX.length()) {
+        if (code == null
+                || !code.startsWith(PREFIX)
+                || code.length() <= PREFIX.length()) {
             throw new IllegalArgumentException("Invalid supplier code: " + code);
         }
 

@@ -57,29 +57,37 @@ public class SupplierService {
             throw new SupplierCodeAlreadyExistsException(supplierRequestDTO.code());
         }
 
-        supplier.setCode(supplierRequestDTO.code());
+        if (supplierRequestDTO.hasCode()) {
+            supplier.setCode(supplierRequestDTO.code());
+        }
+
         supplier.setName(supplierRequestDTO.name());
 
-        return SupplierResponseDTO.ofCreated(supplier, null);
+        return SupplierResponseDTO.of(supplier);
     }
 
     private String generateSupplierCode(SupplierRequestDTO supplierRequest) {
-        int nextAvailableCode = getNextCode();
+        int nextAvailableNumber = getNextCode();
 
         if (supplierRequest.hasCode()) {
             int requestedNum = supplierCodeFormatter.extractNumericPart(supplierRequest.code());
             boolean exists = supplierRepository.existsByCode(supplierRequest.code());
 
-            if (requestedNum >= nextAvailableCode && !exists) {
-                nextAvailableCode = requestedNum;
+            if (requestedNum >= nextAvailableNumber && !exists) {
+                nextAvailableNumber = requestedNum;
             }
         }
 
-        return supplierCodeFormatter.format(nextAvailableCode);
+        return supplierCodeFormatter.format(nextAvailableNumber);
     }
 
     private int getNextCode() {
         String maxCode = supplierRepository.findMaxCode();
+
+        if (maxCode == null) {
+            return 1;
+        }
+
         return supplierCodeFormatter.extractNumericPart(maxCode) + 1;
     }
 
