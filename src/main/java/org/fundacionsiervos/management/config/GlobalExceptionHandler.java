@@ -1,5 +1,7 @@
 package org.fundacionsiervos.management.config;
 
+import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
+import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -23,5 +25,19 @@ public class GlobalExceptionHandler {
         });
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+    }
+
+    @ExceptionHandler(SupplierNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleNoSupplierFoundException(SupplierNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(SupplierCodeAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleSupplierCodeAlreadyExistsException(SupplierCodeAlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(buildResponse(ex.getMessage()));
+    }
+
+    private Map<String, String> buildResponse(String message) {
+        return Map.of("message", message);
     }
 }

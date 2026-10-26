@@ -5,8 +5,13 @@ import org.fundacionsiervos.management.supplier.component.SupplierCodeFormatter;
 import org.fundacionsiervos.management.supplier.dto.SupplierRequestDTO;
 import org.fundacionsiervos.management.supplier.dto.SupplierResponseDTO;
 import org.fundacionsiervos.management.supplier.entity.Supplier;
+import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
+import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
 import org.fundacionsiervos.management.supplier.repository.SupplierRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Slf4j
 @Service
@@ -19,6 +24,7 @@ public class SupplierService {
         this.supplierCodeFormatter = supplierCodeFormatter;
     }
 
+    @Transactional
     public SupplierResponseDTO createSupplier(SupplierRequestDTO supplierRequest) {
         String finalCode = generateSupplierCode(supplierRequest);
 
@@ -31,12 +37,38 @@ public class SupplierService {
         return SupplierResponseDTO.of(newSupplier, supplierRequest);
     }
 
+    @Transactional(readOnly = true)
+    public List<SupplierResponseDTO> getAllSuppliers() {
+        log.info("Fetching all suppliers");
+
+        return supplierRepository.findAll()
+                .stream()
+                .map(supplier -> SupplierResponseDTO.of(supplier, null))
+                .toList();
+    }
+
+    @Transactional
+    public SupplierResponseDTO updateSupplier(Long id, SupplierRequestDTO supplierRequestDTO) {
+        Supplier supplier = supplierRepository.findById(id)
+                .orElseThrow(() -> new SupplierNotFoundException(id));
+
+        if (!supplier.getCode().equalsIgnoreCase(supplierRequestDTO.code())
+                && supplierRepository.existsByCode(supplierRequestDTO.code())) {
+            throw new SupplierCodeAlreadyExistsException(supplierRequestDTO.code());
+        }
+
+        supplier.setCode(supplierRequestDTO.code());
+        supplier.setName(supplierRequestDTO.name());
+
+        return SupplierResponseDTO.of(supplier, null);
+    }
+
     private String generateSupplierCode(SupplierRequestDTO supplierRequest) {
         int nextAvailableCode = getNextCode();
 
         if (supplierRequest.hasCode()) {
             int requestedNum = supplierCodeFormatter.extractNumericPart(supplierRequest.code());
-            boolean exists = supplierRepository.existsById(supplierRequest.code());
+            boolean exists = supplierRepository.existsByCode(supplierRequest.code());
 
             if (requestedNum >= nextAvailableCode && !exists) {
                 nextAvailableCode = requestedNum;

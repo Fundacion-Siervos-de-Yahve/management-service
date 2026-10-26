@@ -1,7 +1,9 @@
 package org.fundacionsiervos.management.supplier.component;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 public class SupplierCodeFormatter {
     private static final String PREFIX = "PR";
@@ -19,6 +21,7 @@ public class SupplierCodeFormatter {
         try {
             return Integer.parseInt(code.substring(PREFIX.length()));
         } catch (NumberFormatException e) {
+            log.warn("Bad code format: {}", code);
             return 0;
         }
     }
