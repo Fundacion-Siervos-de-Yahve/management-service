@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.supplier.service;
 
+import org.fundacionsiervos.management.common.code.CodeGenerator;
 import org.fundacionsiervos.management.supplier.component.SupplierCodeFormatter;
 import org.fundacionsiervos.management.supplier.dto.SupplierRequestDTO;
 import org.fundacionsiervos.management.supplier.dto.SupplierResponseDTO;
@@ -31,6 +32,9 @@ class SupplierServiceTest {
 
     @Spy
     private SupplierCodeFormatter codeFormatter;
+
+    @Spy
+    private CodeGenerator codeGenerator;
 
     @InjectMocks
     private SupplierService supplierService;
