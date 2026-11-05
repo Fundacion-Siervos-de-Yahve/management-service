@@ -41,7 +41,7 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public List<CategoryResponseDTO> getAllSuppliers() {
+    public List<CategoryResponseDTO> getAllCategories() {
         log.info("Fetching all suppliers");
 
         return categoryRepository.findAll()
@@ -51,7 +51,7 @@ public class CategoryService {
     }
 
     @Transactional
-    public CategoryResponseDTO updateSupplier(Long id, CategoryRequestDTO categoryRequestDTO) {
+    public CategoryResponseDTO updateCategory(Long id, CategoryRequestDTO categoryRequestDTO) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new CategoryNotFoundException(id));
 
