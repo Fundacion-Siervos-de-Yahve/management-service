@@ -1,8 +1,10 @@
 package org.fundacionsiervos.management.supplier.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
 
 @Entity
+@Getter
 @Table(name = "suppliers")
 public class Supplier {
     @Id
@@ -20,18 +22,6 @@ public class Supplier {
     public Supplier(String code, String name) {
         this.code = code;
         this.name = name;
-    }
-
-    public Long getId() {
-        return id;
-    }
-    
-    public String getCode() {
-        return code;
-    }
-
-    public String getName() {
-        return name;
     }
 
     public void setCode(String code) {

@@ -1,6 +1,7 @@
 package org.fundacionsiervos.management.supplier.service;
 
 import lombok.extern.slf4j.Slf4j;
+import org.fundacionsiervos.management.common.code.CodeGenerator;
 import org.fundacionsiervos.management.supplier.component.SupplierCodeFormatter;
 import org.fundacionsiervos.management.supplier.dto.SupplierRequestDTO;
 import org.fundacionsiervos.management.supplier.dto.SupplierResponseDTO;
@@ -18,10 +19,12 @@ import java.util.List;
 public class SupplierService {
     private final SupplierRepository supplierRepository;
     private final SupplierCodeFormatter supplierCodeFormatter;
+    private final CodeGenerator codeGenerator;
 
-    public SupplierService(SupplierRepository supplierRepository, SupplierCodeFormatter supplierCodeFormatter) {
+    public SupplierService(SupplierRepository supplierRepository, SupplierCodeFormatter supplierCodeFormatter, CodeGenerator codeGenerator) {
         this.supplierRepository = supplierRepository;
         this.supplierCodeFormatter = supplierCodeFormatter;
+        this.codeGenerator = codeGenerator;
     }
 
     @Transactional
@@ -43,7 +46,7 @@ public class SupplierService {
 
         return supplierRepository.findAll()
                 .stream()
-                .map(supplier -> SupplierResponseDTO.of(supplier))
+                .map(SupplierResponseDTO::of)
                 .toList();
     }
 
@@ -69,18 +72,12 @@ public class SupplierService {
     }
 
     private String generateSupplierCode(SupplierRequestDTO supplierRequest) {
-        int nextAvailableNumber = getNextCode();
-
-        if (supplierRequest.hasCode()) {
-            int requestedNum = supplierCodeFormatter.extractNumericPart(supplierRequest.code());
-            boolean exists = supplierRepository.existsByCode(supplierRequest.code());
-
-            if (requestedNum >= nextAvailableNumber && !exists) {
-                nextAvailableNumber = requestedNum;
-            }
-        }
-
-        return supplierCodeFormatter.format(nextAvailableNumber);
+        return codeGenerator.generate(
+                supplierRequest.hasCode() ? supplierRequest.code() : null,
+                getNextCode(),
+                supplierRepository::existsByCode,
+                supplierCodeFormatter
+        );
     }
 
     private int getNextCode() {
