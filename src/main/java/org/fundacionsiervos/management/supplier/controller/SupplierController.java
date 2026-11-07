@@ -35,8 +35,8 @@ public class SupplierController {
     @PutMapping("/{supplierId}")
     public ResponseEntity<SupplierResponseDTO> updateSupplier(
             @PathVariable Long supplierId,
-            @Valid @RequestBody SupplierRequestDTO supplierRequest) {
-
+            @Valid @RequestBody SupplierRequestDTO supplierRequest
+    ) {
         return ResponseEntity.ok().body(supplierService.updateSupplier(supplierId, supplierRequest));
     }
 }

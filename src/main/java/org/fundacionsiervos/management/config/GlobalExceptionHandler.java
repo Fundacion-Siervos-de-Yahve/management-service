@@ -1,5 +1,7 @@
 package org.fundacionsiervos.management.config;
 
+import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExistsException;
+import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
 import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
 import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -39,6 +41,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(SupplierCodeAlreadyExistsException.class)
     public ResponseEntity<Map<String, String>> handleSupplierCodeAlreadyExistsException(SupplierCodeAlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(CategoryNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleCategoryNotFoundException(CategoryNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(CategoryCodeAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleCategoryCodeAlreadyExistsException(CategoryCodeAlreadyExistsException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(ex.getMessage()));
     }
 

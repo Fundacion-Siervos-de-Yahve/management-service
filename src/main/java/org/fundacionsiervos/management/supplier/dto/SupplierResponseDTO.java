@@ -2,16 +2,14 @@ package org.fundacionsiervos.management.supplier.dto;
 
 import org.fundacionsiervos.management.supplier.entity.Supplier;
 
+import static org.fundacionsiervos.management.common.GlobalConstants.CODE_AUTO_GENERATED_WARNING;
+
 public record SupplierResponseDTO (
         Long id,
         String code,
         String name,
         String warning
 ) {
-    private static final String WARNING_TEMPLATE =
-            "El código solicitado '%s' no pudo ser asignado. " +
-            "Se generó automáticamente el consecutivo disponible.";
-
     public static SupplierResponseDTO of(Supplier supplier) {
         return new SupplierResponseDTO(
                 supplier.getId(),
@@ -25,7 +23,7 @@ public record SupplierResponseDTO (
         String warning = null;
 
         if (request.hasCode() && !request.code().equalsIgnoreCase(supplier.getCode())) {
-            warning = String.format(WARNING_TEMPLATE, request.code());
+            warning = String.format(CODE_AUTO_GENERATED_WARNING, request.code());
         }
 
         return new SupplierResponseDTO(supplier.getId(), supplier.getCode(), supplier.getName(), warning);
