@@ -1,3 +1,5 @@
+-- V3__SG-27_refactor_catalog_keys_to_surrogate_ids.sql
+
 -- =========================================================================
 -- 1. REMOVE EXISTING FOREIGN KEY CONSTRAINTS (To allow structural changes)
 -- =========================================================================

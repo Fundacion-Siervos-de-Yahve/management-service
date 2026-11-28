@@ -1,3 +1,5 @@
+-- V4__SG-29_refactor_surrogate_keys_and_supplier_categories.sql
+
 -- =========================================================================
 -- 1. BREAK RELATIONSHIPS AND UNLINK TABLES FIRST
 -- =========================================================================
