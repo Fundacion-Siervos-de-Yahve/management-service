@@ -35,10 +35,10 @@ To manage the local MySQL environment, run the following commands from the proje
 To maintain structural consistency, the project uses a strict sequential naming convention managed automatically by Spring Boot during application startup:
 
 * **Migration files path:** `src/main/resources/db/migration/`
-* **Naming pattern:** `V{Sequential_Number}__{TICKET}{Short-Description}.sql`
+* **Naming pattern:** `V{Sequential_Number}__{TICKET}{Short_Description}.sql`
     * *Critical requirement:* Ensure a **double underscore (`__`)** is placed immediately after the sequential number.
 * **Examples:**
-    * `V1__FND42-initial-products-configuration.sql`
-    * `V2__FND45-create-users-table.sql`
+    * `V1__SG-42_initial_products_configuration.sql`
+    * `V2__SG-45_create_users_table.sql`
 
 **Rule of engagement:** Never modify or edit a `.sql` migration file that has already been merged into the `main` branch. If a table structure needs modification, create a new sequential migration file instead (e.g., `V3`).
