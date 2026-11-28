@@ -17,6 +17,8 @@ public class Category {
     @Column(nullable = false, length = 150)
     private String name;
 
+    protected Category() {}
+
     public Category(String code, String name) {
         this.code = code;
         this.name = name;
