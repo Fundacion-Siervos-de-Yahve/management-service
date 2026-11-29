@@ -73,4 +73,18 @@ public interface InventoryMovementRepository extends JpaRepository<InventoryMove
         String getSupplierName();
         Long getQuantity();
     }
+
+    /** Movements up to {@code asOf}, grouped by product in chronological order, for valuation. */
+    @Query("""
+        SELECT m FROM InventoryMovement m
+        JOIN FETCH m.product p
+        JOIN FETCH p.supplier s
+        WHERE m.movementDate <= :asOf
+          AND (:supplierId IS NULL OR s.id = :supplierId)
+          AND (:acquisitionType IS NULL OR m.acquisitionType = :acquisitionType)
+        ORDER BY p.id, m.movementDate, m.id
+    """)
+    List<InventoryMovement> findForValuation(@Param("asOf") LocalDate asOf,
+                                             @Param("supplierId") Long supplierId,
+                                             @Param("acquisitionType") AcquisitionType acquisitionType);
 }

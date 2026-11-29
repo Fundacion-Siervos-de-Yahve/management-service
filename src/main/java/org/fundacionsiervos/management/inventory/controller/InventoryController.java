@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.fundacionsiervos.management.inventory.dto.*;
 import org.fundacionsiervos.management.inventory.service.InventoryExitService;
+import org.fundacionsiervos.management.inventory.service.InventoryValuationService;
 import org.fundacionsiervos.management.inventory.service.KardexService;
 import org.fundacionsiervos.management.inventory.service.StockAsOfService;
 import org.fundacionsiervos.management.inventory.service.StockQueryService;
@@ -26,6 +27,7 @@ public class InventoryController {
     private final StockQueryService stockQueryService;
     private final KardexService kardexService;
     private final StockAsOfService stockAsOfService;
+    private final InventoryValuationService valuationService;
 
     @PostMapping("/entries")
     public ResponseEntity<List<InventoryMovementResponseDTO>> registerEntry(
@@ -61,5 +63,13 @@ public class InventoryController {
             @RequestParam(required = false) Long supplierId,
             @RequestParam(required = false) AcquisitionType acquisitionType) {
         return ResponseEntity.ok(stockAsOfService.getStockAsOf(date == null ? LocalDate.now() : date, supplierId, acquisitionType));
+    }
+
+    @GetMapping("/valuation")
+    public ResponseEntity<ValuationResponseDTO> getValuation(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) Long supplierId,
+            @RequestParam(required = false) AcquisitionType acquisitionType) {
+        return ResponseEntity.ok(valuationService.valuate(date == null ? LocalDate.now() : date, supplierId, acquisitionType));
     }
 }

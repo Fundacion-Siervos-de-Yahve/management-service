@@ -74,3 +74,11 @@ To maintain structural consistency, the project uses a strict sequential naming 
 3. Commit with `feat|fix|refactor|test[SG-N]: short description` (lowercase, English).
 4. Open a PR titled `SG-N - Description`. The body starts with `**Related ticket:** [SG-N](https://fundacion-siervos.atlassian.net/browse/SG-N)` (the PR template already includes it).
 5. Merge with **squash and merge**, using `SG-N - Description (#PR)` as the commit message.
+
+---
+
+## Frontend access (CORS)
+
+The API accepts browser requests from the origins listed in `app.cors.allowed-origins` (`application.yaml`).
+By default: `http://localhost:4200` (Angular) and `http://localhost:3000` (React). Override with the
+`CORS_ALLOWED_ORIGINS` environment variable (comma-separated).

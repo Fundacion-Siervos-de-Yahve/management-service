@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.inventory.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public record KardexResponseDTO(
@@ -8,5 +9,6 @@ public record KardexResponseDTO(
         String name,
         String variant,
         List<KardexEntryDTO> movements,
-        int finalBalance
+        int finalBalance,
+        BigDecimal finalValue
 ) {}
