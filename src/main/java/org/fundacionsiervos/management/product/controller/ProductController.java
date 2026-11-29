@@ -3,6 +3,8 @@ package org.fundacionsiervos.management.product.controller;
 import jakarta.validation.Valid;
 import org.fundacionsiervos.management.product.dto.ProductRequestDTO;
 import org.fundacionsiervos.management.product.dto.ProductResponseDTO;
+import org.fundacionsiervos.management.product.dto.UpdateProductPricesRequestDTO;
+import org.fundacionsiervos.management.product.dto.UpdateProductRequestDTO;
 import org.fundacionsiervos.management.product.service.ProductService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,5 +41,18 @@ public class ProductController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(productService.createProduct(productRequest));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ProductResponseDTO> updateProduct(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateProductRequestDTO request) {
+        return ResponseEntity.ok(productService.updateProduct(id, request));
+    }
+
+    @PatchMapping("/prices")
+    public ResponseEntity<List<ProductResponseDTO>> updateProductPrices(
+            @Valid @RequestBody UpdateProductPricesRequestDTO request) {
+        return ResponseEntity.ok(productService.updatePrices(request));
     }
 }

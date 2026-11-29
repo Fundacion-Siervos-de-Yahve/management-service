@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 import org.fundacionsiervos.management.supplier.entity.Supplier;
 import org.fundacionsiervos.management.supplier.entity.SupplierCategory;
 
@@ -11,6 +12,7 @@ import java.math.BigDecimal;
 
 @Entity
 @Getter
+@Setter
 @Builder
 @Table(name = "products")
 @AllArgsConstructor

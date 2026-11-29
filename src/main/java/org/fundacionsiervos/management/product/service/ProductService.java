@@ -6,8 +6,11 @@ import org.fundacionsiervos.management.category.component.CategoryCodeFormatter;
 import org.fundacionsiervos.management.common.code.CodeGenerator;
 import org.fundacionsiervos.management.product.dto.ProductRequestDTO;
 import org.fundacionsiervos.management.product.dto.ProductResponseDTO;
+import org.fundacionsiervos.management.product.dto.UpdateProductPricesRequestDTO;
+import org.fundacionsiervos.management.product.dto.UpdateProductRequestDTO;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.fundacionsiervos.management.product.entity.Product;
+import org.fundacionsiervos.management.product.exception.IllegalProductException;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.product.repository.ProductRepository;
@@ -88,6 +91,96 @@ public class ProductService {
                 .toList();
     }
 
+    @Transactional
+    public List<ProductResponseDTO> updatePrices(UpdateProductPricesRequestDTO request) {
+        List<Product> targets = (request.skus() == null || request.skus().isEmpty())
+                ? productRepository.findAllBySupplierCategorySupplierIdAndCode(request.supplierId(), request.productCode())
+                : productRepository.findAllBySkuIn(request.skus());
+
+        if (targets.isEmpty()) {
+            throw new ProductNotFoundException(request.productCode());
+        }
+
+        Long batchId = targets.size() > 1 ? System.currentTimeMillis() : null;
+
+        for (Product product : targets) {
+            BigDecimal oldSalePrice = product.getCurrentSalePrice();
+            BigDecimal oldCostPrice = product.getCurrentCostPrice();
+
+            BigDecimal finalCostPrice = (request.newCostPrice() != null) ? request.newCostPrice() : oldCostPrice;
+            BigDecimal finalSalePrice = (request.newSalePrice() != null) ? request.newSalePrice() : oldSalePrice;
+
+            BigDecimal newUtility = finalSalePrice.subtract(finalCostPrice);
+            if (newUtility.compareTo(BigDecimal.ZERO) < 0) {
+                log.warn("Update rejected due to negative utility for sku='{}': cost={}, sale={}, utility={}",
+                        product.getSku(), finalCostPrice, finalSalePrice, newUtility);
+                throw new IllegalProductException(
+                        finalSalePrice,
+                        finalCostPrice,
+                        product.getSku()
+                );
+            }
+
+            if (finalCostPrice.compareTo(oldCostPrice) == 0 && finalSalePrice.compareTo(oldSalePrice) == 0) {
+                continue;
+            }
+
+            product.setCurrentCostPrice(finalCostPrice);
+            product.setCurrentSalePrice(finalSalePrice);
+            product.setUtility(newUtility);
+
+            productPriceHistoryService.logPriceUpdate(product, oldSalePrice, oldCostPrice, batchId);
+        }
+
+        return targets.stream().map(ProductResponseDTO::from).toList();
+    }
+
+    @Transactional
+    public ProductResponseDTO updateProduct(Long id, UpdateProductRequestDTO request) {
+        log.info("Starting product update id={}", id);
+
+        Product product = productRepository.findByIdWithDetails(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+
+        Long currentSupplierId = product.getSupplierCategory().getSupplier().getId();
+
+        if (request.hasCode()) {
+            String formattedNewCode = categoryCodeFormatter.format(Integer.valueOf(request.code().trim()));
+
+            if (!product.getCode().equalsIgnoreCase(formattedNewCode)) {
+                if (productRepository.existsBySupplierCategorySupplierIdAndCode(currentSupplierId, formattedNewCode)) {
+                    log.warn("Conflict when updating code: code='{}' already exists in supplierId={}",
+                            formattedNewCode, currentSupplierId);
+                    throw new ProductAlreadyExistsException(formattedNewCode);
+                }
+                log.info("Updating product code id={}: '{}' -> '{}'", id, product.getCode(), formattedNewCode);
+                product.setCode(formattedNewCode);
+            }
+        }
+
+        Long currentCategoryId = product.getSupplierCategory().getCategory().getId();
+        if (!currentCategoryId.equals(request.categoryId())) {
+            SupplierCategory newSupplierCategory = supplierCategoryService.findOrCreate(
+                    currentSupplierId,
+                    request.categoryId()
+            );
+            log.info("Changing product category id={}: categoryId {} -> {} (new supplierCategoryCode='{}')",
+                    id, currentCategoryId, request.categoryId(), newSupplierCategory.getSupplierCategoryCode());
+            product.setSupplierCategory(newSupplierCategory);
+        }
+
+        AcquisitionType resolvedType = request.hasQuitoCode()
+                ? AcquisitionType.QUITO
+                : request.acquisitionType();
+
+        product.setQuitoCode(request.hasQuitoCode() ? request.quitoCode().trim() : null);
+        product.setName(request.name().trim());
+        product.setVariant(normalizeVariant(request.variant()));
+        product.setAcquisitionType(resolvedType);
+
+        log.info("Product id={} updated successfully", id);
+        return ProductResponseDTO.from(product);
+    }
 
     private SupplierCategory resolveSupplierCategory(Long supplierId, Long categoryId) {
         return supplierCategoryService.findOrCreate(supplierId, categoryId);

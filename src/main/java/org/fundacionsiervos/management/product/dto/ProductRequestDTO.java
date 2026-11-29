@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.product.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.*;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.springframework.util.StringUtils;
@@ -25,9 +26,11 @@ public record ProductRequestDTO (
         String variant,
 
         @NotNull(message = "El precio de venta es obligatorio.")
+        @Positive(message = "El precio de venta debe ser positivo.")
         BigDecimal salePrice,
 
         @NotNull(message = "El precio de costo es obligatorio.")
+        @Positive(message = "El precio de costo debe ser positivo.")
         BigDecimal costPrice,
 
         AcquisitionType acquisitionType,
@@ -40,6 +43,7 @@ public record ProductRequestDTO (
 ) {
 
     @AssertTrue(message = "Si envías código de Quito, el tipo de adquisición no puede ser distinto de QUITO")
+    @JsonIgnore
     public boolean isAcquisitionTypeConsistent() {
         if (hasQuitoCode() && hasAcquisitionType()) {
             return acquisitionType == AcquisitionType.QUITO;
@@ -48,6 +52,7 @@ public record ProductRequestDTO (
     }
 
     @AssertTrue(message = "Si no envías código de Quito, debes especificar el tipo de adquisición (GYE_COMPRADA o GYE_CONSIGNACION)")
+    @JsonIgnore
     public boolean isAcquisitionTypePresentWhenNeeded() {
         if (!hasQuitoCode()) {
             return hasAcquisitionType() && acquisitionType != AcquisitionType.QUITO;
@@ -56,6 +61,7 @@ public record ProductRequestDTO (
     }
 
     @AssertTrue(message = "El precio de venta no puede ser menor al precio de costo")
+    @JsonIgnore
     public boolean isSalePriceGreaterThanCostPrice() {
         return salePrice.compareTo(costPrice) >= 0;
     }

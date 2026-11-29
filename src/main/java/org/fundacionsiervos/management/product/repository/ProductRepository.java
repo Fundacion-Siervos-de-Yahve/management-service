@@ -46,5 +46,26 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         ORDER BY p.code ASC
     """)
     List<Product> findAllBySupplierIdWithDetails(@Param("supplierId") Long supplierId);
+
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplierCategory sc
+        JOIN FETCH sc.supplier s
+        JOIN FETCH sc.category
+        WHERE s.id = :supplierId AND p.code = :code
+    """)
+    List<Product> findAllBySupplierCategorySupplierIdAndCode(
+            @Param("supplierId") Long supplierId,
+            @Param("code") String code
+    );
+
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplierCategory sc
+        JOIN FETCH sc.supplier
+        JOIN FETCH sc.category
+        WHERE p.sku IN :skus
+    """)
+    List<Product> findAllBySkuIn(@Param("skus") List<String> skus);
 }
 
