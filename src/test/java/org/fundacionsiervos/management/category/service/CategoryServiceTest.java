@@ -31,6 +31,9 @@ class CategoryServiceTest {
     @Mock
     private CategoryRepository categoryRepository;
 
+    @Mock
+    private org.fundacionsiervos.management.supplier.service.SupplierCategoryService supplierCategoryService;
+
     @Spy
     private CategoryCodeFormatter categoryCodeFormatter;
 
@@ -113,7 +116,7 @@ class CategoryServiceTest {
             when(categoryRepository.findAll()).thenReturn(List.of(cat1, cat2));
 
             // Act
-            List<CategoryResponseDTO> response = categoryService.getAllSuppliers();
+            List<CategoryResponseDTO> response = categoryService.getAllCategories();
 
             // Assert
             assertNotNull(response);
@@ -139,7 +142,7 @@ class CategoryServiceTest {
             when(categoryRepository.existsByCode("05")).thenReturn(false);
 
             // Act
-            CategoryResponseDTO response = categoryService.updateSupplier(categoryId, updateRequest);
+            CategoryResponseDTO response = categoryService.updateCategory(categoryId, updateRequest);
 
             // Assert
             assertEquals("05", response.code());
@@ -158,7 +161,7 @@ class CategoryServiceTest {
 
             // Act & Assert
             assertThrows(CategoryNotFoundException.class, () ->
-                    categoryService.updateSupplier(categoryId, updateRequest)
+                    categoryService.updateCategory(categoryId, updateRequest)
             );
         }
 
@@ -175,7 +178,7 @@ class CategoryServiceTest {
 
             // Act & Assert
             assertThrows(CategoryCodeAlreadyExistsException.class, () ->
-                    categoryService.updateSupplier(categoryId, updateRequest)
+                    categoryService.updateCategory(categoryId, updateRequest)
             );
         }
 
@@ -190,7 +193,7 @@ class CategoryServiceTest {
             when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(existingCategory));
 
             // Act
-            CategoryResponseDTO response = categoryService.updateSupplier(categoryId, updateRequest);
+            CategoryResponseDTO response = categoryService.updateCategory(categoryId, updateRequest);
 
             // Assert
             assertEquals("02", response.code());
