@@ -37,10 +37,10 @@ public record InventoryEntryRequestDTO(
             @PositiveOrZero(message = "El costo unitario no puede ser negativo")
             BigDecimal unitCost,
 
-            @Positive(message = "El nuevo precio de venta debe ser positivo")
+            @PositiveOrZero(message = "El nuevo precio de venta no puede ser negativo")
             BigDecimal newSalePrice,
 
-            @Positive(message = "El nuevo precio de costo debe ser positivo")
+            @PositiveOrZero(message = "El nuevo precio de costo no puede ser negativo")
             BigDecimal newCostPrice
     ) {}
 }

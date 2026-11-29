@@ -127,4 +127,14 @@ class InventoryControllerIT extends AbstractIntegrationTest {
         exit("REPAIR", "2026-02-01", "[{\"productId\":" + p1.getId() + ",\"quantity\":1,\"relatedMovementId\":" + entryId + "}]", 201);
         exit("REPAIR", "2026-02-01", "[{\"productId\":" + p1.getId() + ",\"quantity\":1,\"relatedMovementId\":" + UNKNOWN_ID + "}]", 400);
     }
+
+    @Test
+    void repeatedProductInOneRequestIsRejected() throws Exception {
+        String today = LocalDate.now().toString();
+        post(body("PURCHASE", today, "[" + line(p1, 1, ",\"unitCost\":1") + "," + line(p1, 2, ",\"unitCost\":1") + "]"), 400);
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM inventory_movements", Integer.class));
+        post(body("PURCHASE", "2026-01-01", "[" + line(p1, 5, ",\"unitCost\":1") + "]"), 201);
+        exit("REPAIR", "2026-02-01", "[" + line(p1, 1, "") + "," + line(p1, 1, "") + "]", 400);
+        assertEquals(5, stock.getStock(p1.getId(), null));
+    }
 }

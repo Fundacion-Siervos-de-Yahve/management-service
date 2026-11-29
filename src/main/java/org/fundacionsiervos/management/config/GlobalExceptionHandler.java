@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.config;
 
 import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExistsException;
 import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
+import org.fundacionsiervos.management.common.exception.InvalidCodeException;
 import org.fundacionsiervos.management.inventory.exception.InvalidMovementException;
 import org.fundacionsiervos.management.product.exception.IllegalProductException;
 import org.fundacionsiervos.management.product.exception.InvalidProductIdsException;
@@ -9,6 +10,7 @@ import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsExc
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
 import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -21,6 +23,9 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final String DATA_INTEGRITY_MESSAGE =
+            "La operación viola una restricción de unicidad o integridad de los datos";
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidationExceptions(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
@@ -34,8 +39,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleNoSupplierFoundException(IllegalArgumentException ex) {
+    @ExceptionHandler(InvalidCodeException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidCodeException(InvalidCodeException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(ex.getMessage()));
     }
 
@@ -77,6 +82,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidProductIdsException.class)
     public ResponseEntity<Map<String, String>> handleInvalidProductIdsException(InvalidProductIdsException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(DATA_INTEGRITY_MESSAGE));
     }
 
     @ExceptionHandler(InvalidMovementException.class)

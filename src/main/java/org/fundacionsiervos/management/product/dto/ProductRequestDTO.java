@@ -27,11 +27,11 @@ public record ProductRequestDTO (
         String variant,
 
         @NotNull(message = "El precio de venta es obligatorio.")
-        @Positive(message = "El precio de venta debe ser positivo.")
+        @PositiveOrZero(message = "El precio de venta no puede ser negativo.")
         BigDecimal salePrice,
 
         @NotNull(message = "El precio de costo es obligatorio.")
-        @Positive(message = "El precio de costo debe ser positivo.")
+        @PositiveOrZero(message = "El precio de costo no puede ser negativo.")
         BigDecimal costPrice,
 
         AcquisitionType acquisitionType,
