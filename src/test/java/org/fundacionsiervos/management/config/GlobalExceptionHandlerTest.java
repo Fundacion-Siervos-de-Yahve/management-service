@@ -3,7 +3,7 @@ package org.fundacionsiervos.management.config;
 import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExistsException;
 import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
 import org.fundacionsiervos.management.product.exception.IllegalProductException;
-import org.fundacionsiervos.management.product.exception.InvalidSkuSupplierException;
+import org.fundacionsiervos.management.product.exception.InvalidProductIdsException;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
@@ -61,7 +61,7 @@ class GlobalExceptionHandlerTest {
     @DisplayName("400 for invalid skus")
     void invalidSkus() {
         assertEquals(HttpStatus.BAD_REQUEST,
-                handler.handleInvalidSkuSupplierException(new InvalidSkuSupplierException()).getStatusCode());
+                handler.handleInvalidProductIdsException(new InvalidProductIdsException()).getStatusCode());
     }
 
     @Test

@@ -3,7 +3,7 @@ package org.fundacionsiervos.management.product.controller;
 import org.fundacionsiervos.management.category.entity.Category;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.fundacionsiervos.management.product.entity.Product;
-import org.fundacionsiervos.management.supplier.entity.SupplierCategory;
+import org.fundacionsiervos.management.support.AbstractIntegrationTest.Link;
 import org.fundacionsiervos.management.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +22,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
     private static final String JSON = MediaType.APPLICATION_JSON_VALUE;
 
     private Category category;
-    private SupplierCategory sc;
+    private Link sc;
     private Long supplierId;
 
     @BeforeEach
@@ -64,7 +64,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("201 continues the per-supplier sequence")
         void sequence() throws Exception {
-            saveProduct(sc, "04", null, "S4");
+            saveProduct(sc, "04", null);
 
             mockMvc.perform(post("/products").contentType(JSON)
                             .content(productJson(null, null, "GYE_CONSIGNACION", null, "15", "10")))
@@ -102,14 +102,14 @@ class ProductControllerIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("201 two products of the same supplier get different skus")
-        void distinctSkus() throws Exception {
+        @DisplayName("201 two products of the same supplier get different ids")
+        void distinctIds() throws Exception {
             mockMvc.perform(post("/products").contentType(JSON)
                     .content(productJson(null, null, "GYE_COMPRADA", null, "15", "10"))).andExpect(status().isCreated());
             mockMvc.perform(post("/products").contentType(JSON)
                     .content(productJson(null, null, "GYE_COMPRADA", null, "15", "10"))).andExpect(status().isCreated());
 
-            assertEquals(2, productRepository.findAll().stream().map(Product::getSku).distinct().count());
+            assertEquals(2, productRepository.findAll().stream().map(Product::getId).distinct().count());
         }
 
         @Test
@@ -183,7 +183,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("409 when the explicit code already exists for the supplier")
         void duplicateCode() throws Exception {
-            saveProduct(sc, "07", null, "S7");
+            saveProduct(sc, "07", null);
 
             mockMvc.perform(post("/products").contentType(JSON)
                             .content(productJson("7", null, "GYE_COMPRADA", null, "15", "10")))
@@ -198,8 +198,8 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("200 lists every product")
         void all() throws Exception {
-            saveProduct(sc, "01", null, "S1");
-            saveProduct(sc, "02", null, "S2");
+            saveProduct(sc, "01", null);
+            saveProduct(sc, "02", null);
 
             mockMvc.perform(get("/products"))
                     .andExpect(status().isOk())
@@ -209,24 +209,24 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("200 filters by supplierId")
         void bySupplier() throws Exception {
-            SupplierCategory other = link(saveSupplier("PR02"), category);
-            saveProduct(sc, "01", null, "S1");
-            saveProduct(other, "01", null, "S2");
+            Link other = link(saveSupplier("PR02"), category);
+            saveProduct(sc, "01", null);
+            Product otherProduct = saveProduct(other, "01", null);
 
             mockMvc.perform(get("/products").param("supplierId", String.valueOf(other.getSupplier().getId())))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(1)))
-                    .andExpect(jsonPath("$[0].sku").value("S2"));
+                    .andExpect(jsonPath("$[0].id").value(otherProduct.getId()));
         }
 
         @Test
         @DisplayName("200 returns a product by id")
         void byId() throws Exception {
-            Product p = saveProduct(sc, "01", "Roja", "S1");
+            Product p = saveProduct(sc, "01", "Roja");
 
             mockMvc.perform(get("/products/{id}", p.getId()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.sku").value("S1"))
+                    .andExpect(jsonPath("$.id").value(p.getId()))
                     .andExpect(jsonPath("$.variant").value("Roja"));
         }
 
@@ -246,7 +246,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("201 inherits everything but the variant")
         void inherits() throws Exception {
-            saveProduct(sc, "01", null, "S1", AcquisitionType.QUITO);
+            saveProduct(sc, "01", null, AcquisitionType.QUITO);
 
             mockMvc.perform(post("/products/variants").contentType(JSON)
                             .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"variant\":\"Roja\"}"))
@@ -264,7 +264,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("201 with its own prices")
         void ownPrices() throws Exception {
-            saveProduct(sc, "01", null, "S1");
+            saveProduct(sc, "01", null);
 
             mockMvc.perform(post("/products/variants").contentType(JSON)
                             .content("{\"supplierId\":" + supplierId
@@ -292,7 +292,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("409 when the variant already exists, ignoring case and extra spaces")
         void duplicateVariant() throws Exception {
-            saveProduct(sc, "01", "Rojo oscuro", "S1");
+            saveProduct(sc, "01", "Rojo oscuro");
 
             mockMvc.perform(post("/products/variants").contentType(JSON)
                             .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"variant\":\"  rojo   OSCURO \"}"))
@@ -302,7 +302,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("409 when the variant would produce a negative utility")
         void negativeUtility() throws Exception {
-            saveProduct(sc, "01", null, "S1");
+            saveProduct(sc, "01", null);
 
             mockMvc.perform(post("/products/variants").contentType(JSON)
                             .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"variant\":\"Roja\",\"costPrice\":99}"))
@@ -317,8 +317,8 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("200 updates the whole group and shares one batchId in history")
         void wholeGroup() throws Exception {
-            saveProduct(sc, "01", "Roja", "S1");
-            saveProduct(sc, "01", "Azul", "S2");
+            saveProduct(sc, "01", "Roja");
+            saveProduct(sc, "01", "Azul");
 
             mockMvc.perform(patch("/products/prices").contentType(JSON)
                             .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"newSalePrice\":30,\"newCostPrice\":12}"))
@@ -335,13 +335,13 @@ class ProductControllerIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("200 updates only the selected skus")
-        void selectedSkus() throws Exception {
-            saveProduct(sc, "01", "Roja", "S1");
-            Product blue = saveProduct(sc, "01", "Azul", "S2");
+        @DisplayName("200 updates only the selected ids")
+        void selectedIds() throws Exception {
+            Product red = saveProduct(sc, "01", "Roja");
+            Product blue = saveProduct(sc, "01", "Azul");
 
             mockMvc.perform(patch("/products/prices").contentType(JSON)
-                            .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"skus\":[\"S1\"],\"newSalePrice\":30}"))
+                            .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"ids\":[" + red.getId() + "],\"newSalePrice\":30}"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(1)));
 
@@ -350,12 +350,12 @@ class ProductControllerIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("200 a single-sku update also stores a batchId")
+        @DisplayName("200 a single-id update also stores a batchId")
         void singleSkuHasBatchId() throws Exception {
-            saveProduct(sc, "01", "Roja", "S1");
+            Product red = saveProduct(sc, "01", "Roja");
 
             mockMvc.perform(patch("/products/prices").contentType(JSON)
-                            .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"skus\":[\"S1\"],\"newSalePrice\":30}"))
+                            .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"ids\":[" + red.getId() + "],\"newSalePrice\":30}"))
                     .andExpect(status().isOk());
 
             Integer withoutBatch = jdbc.queryForObject(
@@ -366,7 +366,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("200 accepts changing only the cost")
         void onlyCost() throws Exception {
-            saveProduct(sc, "01", null, "S1");
+            saveProduct(sc, "01", null);
 
             mockMvc.perform(patch("/products/prices").contentType(JSON)
                             .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"newCostPrice\":5}"))
@@ -391,38 +391,38 @@ class ProductControllerIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("400 when the skus do not belong to the group")
+        @DisplayName("400 when the ids do not belong to the group")
         void foreignSku() throws Exception {
-            saveProduct(sc, "01", "Roja", "S1");
-            saveProduct(sc, "02", "Roja", "S2");
+            Product a = saveProduct(sc, "01", "Roja");
+            Product b = saveProduct(sc, "02", "Roja");
 
             mockMvc.perform(patch("/products/prices").contentType(JSON)
-                            .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"skus\":[\"S1\",\"S2\"],\"newSalePrice\":30}"))
+                            .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"ids\":[" + a.getId() + "," + b.getId() + "],\"newSalePrice\":30}"))
                     .andExpect(status().isBadRequest());
         }
 
         @Test
-        @DisplayName("404 for an unknown product code without skus (not 500)")
-        void unknownCodeNoSkus() throws Exception {
+        @DisplayName("404 for an unknown product code without ids (not 500)")
+        void unknownCodeNoIds() throws Exception {
             mockMvc.perform(patch("/products/prices").contentType(JSON)
                             .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"9\",\"newSalePrice\":30}"))
                     .andExpect(status().isNotFound());
         }
 
         @Test
-        @DisplayName("404 for unknown skus")
-        void unknownSkus() throws Exception {
-            saveProduct(sc, "01", null, "S1");
+        @DisplayName("404 for unknown ids")
+        void unknownIds() throws Exception {
+            saveProduct(sc, "01", null);
 
             mockMvc.perform(patch("/products/prices").contentType(JSON)
-                            .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"skus\":[\"NOPE\"],\"newSalePrice\":30}"))
+                            .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"ids\":[999999],\"newSalePrice\":30}"))
                     .andExpect(status().isNotFound());
         }
 
         @Test
         @DisplayName("409 when the new prices produce a negative utility; nothing is changed")
         void negativeUtility() throws Exception {
-            Product p = saveProduct(sc, "01", null, "S1");
+            Product p = saveProduct(sc, "01", null);
 
             mockMvc.perform(patch("/products/prices").contentType(JSON)
                             .content("{\"supplierId\":" + supplierId + ",\"productCode\":\"1\",\"newCostPrice\":99}"))
@@ -434,15 +434,15 @@ class ProductControllerIT extends AbstractIntegrationTest {
     }
 
     @Nested
-    @DisplayName("PATCH /products/{sku}/variant")
+    @DisplayName("PATCH /products/{id}/variant")
     class UpdateVariant {
 
         @Test
         @DisplayName("200 renames the variant")
         void renames() throws Exception {
-            saveProduct(sc, "01", "Roja", "S1");
+            long ID = saveProduct(sc, "01", "Roja").getId();
 
-            mockMvc.perform(patch("/products/{sku}/variant", "S1").contentType(JSON).content("{\"variant\":\"Verde\"}"))
+            mockMvc.perform(patch("/products/{id}/variant", ID).contentType(JSON).content("{\"variant\":\"Verde\"}"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.variant").value("Verde"));
         }
@@ -450,26 +450,26 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("400 when the variant is blank")
         void blank() throws Exception {
-            saveProduct(sc, "01", "Roja", "S1");
+            long ID = saveProduct(sc, "01", "Roja").getId();
 
-            mockMvc.perform(patch("/products/{sku}/variant", "S1").contentType(JSON).content("{\"variant\":\" \"}"))
+            mockMvc.perform(patch("/products/{id}/variant", ID).contentType(JSON).content("{\"variant\":\" \"}"))
                     .andExpect(status().isBadRequest());
         }
 
         @Test
-        @DisplayName("404 for an unknown sku")
+        @DisplayName("404 for an unknown id")
         void notFound() throws Exception {
-            mockMvc.perform(patch("/products/{sku}/variant", "NOPE").contentType(JSON).content("{\"variant\":\"Verde\"}"))
+            mockMvc.perform(patch("/products/{id}/variant", 999999).contentType(JSON).content("{\"variant\":\"Verde\"}"))
                     .andExpect(status().isNotFound());
         }
 
         @Test
         @DisplayName("409 when another variant of the group already uses the label")
         void duplicate() throws Exception {
-            saveProduct(sc, "01", "Roja", "S1");
-            saveProduct(sc, "01", "Azul", "S2");
+            long ID = saveProduct(sc, "01", "Roja").getId();
+            saveProduct(sc, "01", "Azul");
 
-            mockMvc.perform(patch("/products/{sku}/variant", "S1").contentType(JSON).content("{\"variant\":\"azul\"}"))
+            mockMvc.perform(patch("/products/{id}/variant", ID).contentType(JSON).content("{\"variant\":\"azul\"}"))
                     .andExpect(status().isConflict());
         }
     }

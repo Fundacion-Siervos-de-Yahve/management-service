@@ -2,8 +2,9 @@ package org.fundacionsiervos.management.supplier.controller;
 
 import org.fundacionsiervos.management.category.entity.Category;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
+import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.supplier.entity.Supplier;
-import org.fundacionsiervos.management.supplier.entity.SupplierCategory;
+import org.fundacionsiervos.management.support.AbstractIntegrationTest.Link;
 import org.fundacionsiervos.management.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -176,15 +177,15 @@ class SupplierControllerIT extends AbstractIntegrationTest {
         @DisplayName("200 returns only the products of that supplier")
         void bySupplier() throws Exception {
             Category c = saveCategory("01");
-            SupplierCategory a = link(saveSupplier("PR01"), c);
-            SupplierCategory b = link(saveSupplier("PR02"), c);
-            saveProduct(a, "01", null, "S1");
-            saveProduct(b, "01", null, "S2");
+            Link a = link(saveSupplier("PR01"), c);
+            Link b = link(saveSupplier("PR02"), c);
+            Product pa = saveProduct(a, "01", null);
+            saveProduct(b, "01", null);
 
             mockMvc.perform(get("/suppliers/{id}/products", a.getSupplier().getId()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(1)))
-                    .andExpect(jsonPath("$[0].sku").value("S1"))
+                    .andExpect(jsonPath("$[0].id").value(pa.getId()))
                     .andExpect(jsonPath("$[0].supplier.code").value("PR01"));
         }
 
@@ -208,9 +209,9 @@ class SupplierControllerIT extends AbstractIntegrationTest {
         void updatesGroup() throws Exception {
             Category c = saveCategory("01");
             Category newCategory = saveCategory("02");
-            SupplierCategory sc = link(saveSupplier("PR01"), c);
-            saveProduct(sc, "01", "Roja", "S1");
-            saveProduct(sc, "01", "Azul", "S2");
+            Link sc = link(saveSupplier("PR01"), c);
+            saveProduct(sc, "01", "Roja");
+            saveProduct(sc, "01", "Azul");
             Long supplierId = sc.getSupplier().getId();
 
             mockMvc.perform(put("/suppliers/{id}/products/{code}", supplierId, "1").contentType(JSON)
@@ -228,8 +229,8 @@ class SupplierControllerIT extends AbstractIntegrationTest {
         @DisplayName("200 turns the group into QUITO when a quitoCode is sent")
         void toQuito() throws Exception {
             Category c = saveCategory("01");
-            SupplierCategory sc = link(saveSupplier("PR01"), c);
-            saveProduct(sc, "01", null, "S1");
+            Link sc = link(saveSupplier("PR01"), c);
+            saveProduct(sc, "01", null);
 
             mockMvc.perform(put("/suppliers/{id}/products/{code}", sc.getSupplier().getId(), "01").contentType(JSON)
                             .content("{\"quitoCode\":\"Q-77\",\"name\":\"Bandera\",\"categoryId\":" + c.getId() + "}"))
@@ -253,9 +254,9 @@ class SupplierControllerIT extends AbstractIntegrationTest {
         @DisplayName("409 when the new code already exists for the supplier")
         void conflict() throws Exception {
             Category c = saveCategory("01");
-            SupplierCategory sc = link(saveSupplier("PR01"), c);
-            saveProduct(sc, "01", null, "S1");
-            saveProduct(sc, "02", null, "S2");
+            Link sc = link(saveSupplier("PR01"), c);
+            saveProduct(sc, "01", null);
+            saveProduct(sc, "02", null);
 
             mockMvc.perform(put("/suppliers/{id}/products/{code}", sc.getSupplier().getId(), "1").contentType(JSON)
                             .content("{\"code\":\"02\",\"name\":\"X\",\"acquisitionType\":\"GYE_COMPRADA\",\"categoryId\":" + c.getId() + "}"))
@@ -287,8 +288,8 @@ class SupplierControllerIT extends AbstractIntegrationTest {
         @DisplayName("QUITO products keep their type when the group is updated with the same quitoCode")
         void keepsQuito() throws Exception {
             Category c = saveCategory("01");
-            SupplierCategory sc = link(saveSupplier("PR01"), c);
-            saveProduct(sc, "01", null, "S1", AcquisitionType.QUITO);
+            Link sc = link(saveSupplier("PR01"), c);
+            saveProduct(sc, "01", null, AcquisitionType.QUITO);
 
             mockMvc.perform(put("/suppliers/{id}/products/{code}", sc.getSupplier().getId(), "1").contentType(JSON)
                             .content("{\"quitoCode\":\"Q-100\",\"name\":\"Bandera\",\"categoryId\":" + c.getId() + "}"))

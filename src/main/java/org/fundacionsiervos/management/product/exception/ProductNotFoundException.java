@@ -5,12 +5,8 @@ public class ProductNotFoundException extends RuntimeException {
         super("El producto con id " + id + " no fue encontrado");
     }
 
-    public ProductNotFoundException(String code, String sku) {
-        super("El/Los producto(s) con código " + code + " y sku(s) " + sku + " no fueron encontrados");
-    }
-
-    public ProductNotFoundException(String sku) {
-        super("El producto con sku " + sku + " no fue encontrado");
+    public ProductNotFoundException(String code, String ids) {
+        super("El/Los producto(s) con código " + code + " e id(s) " + ids + " no fueron encontrados");
     }
 
     public ProductNotFoundException(String code, Long supplierId) {

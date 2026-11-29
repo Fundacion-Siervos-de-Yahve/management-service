@@ -7,5 +7,8 @@ public class GlobalConstants {
             "El código solicitado '%s' no pudo ser asignado. " +
             "Se generó automáticamente el consecutivo disponible.";
 
+    /** Code of the "Varios" category, created by migration V8. */
+    public static final String DEFAULT_CATEGORY_CODE = "03";
+
     public static final String CODE_MAX_LENGTH = "El código es demasiado largo (máximo 10 caracteres).";
 }

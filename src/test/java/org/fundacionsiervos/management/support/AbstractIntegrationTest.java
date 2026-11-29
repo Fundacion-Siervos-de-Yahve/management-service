@@ -7,8 +7,6 @@ import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.repository.ProductPriceHistoryRepository;
 import org.fundacionsiervos.management.product.repository.ProductRepository;
 import org.fundacionsiervos.management.supplier.entity.Supplier;
-import org.fundacionsiervos.management.supplier.entity.SupplierCategory;
-import org.fundacionsiervos.management.supplier.repository.SupplierCategoryRepository;
 import org.fundacionsiervos.management.supplier.repository.SupplierRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,8 +44,6 @@ public abstract class AbstractIntegrationTest {
     @Autowired
     protected CategoryRepository categoryRepository;
     @Autowired
-    protected SupplierCategoryRepository supplierCategoryRepository;
-    @Autowired
     protected ProductRepository productRepository;
     @Autowired
     protected ProductPriceHistoryRepository productPriceHistoryRepository;
@@ -56,9 +52,8 @@ public abstract class AbstractIntegrationTest {
     void cleanDatabase() {
         jdbc.execute("DELETE FROM product_price_history");
         jdbc.execute("DELETE FROM products");
-        jdbc.execute("DELETE FROM supplier_categories");
         jdbc.execute("DELETE FROM suppliers");
-        jdbc.execute("DELETE FROM categories");
+        jdbc.execute("DELETE FROM categories WHERE code <> '03'"); // 03 = "Varios", seeded by migration
     }
 
     protected Supplier saveSupplier(String code) {
@@ -69,26 +64,32 @@ public abstract class AbstractIntegrationTest {
         return categoryRepository.save(new Category(code, "Category " + code));
     }
 
-    protected SupplierCategory link(Supplier supplier, Category category) {
-        return supplierCategoryRepository.save(new SupplierCategory(supplier, category));
+    /** Supplier + category pair used as the owner of test products. */
+    public record Link(Supplier supplier, Category category) {
+        public Supplier getSupplier() { return supplier; }
+        public Category getCategory() { return category; }
     }
 
-    protected Product saveProduct(SupplierCategory sc, String code, String variant, String sku) {
-        return saveProduct(sc, code, variant, sku, AcquisitionType.GYE_COMPRADA);
+    protected Link link(Supplier supplier, Category category) {
+        return new Link(supplier, category);
     }
 
-    protected Product saveProduct(SupplierCategory sc, String code, String variant, String sku, AcquisitionType type) {
+    protected Product saveProduct(Link sc, String code, String variant) {
+        return saveProduct(sc, code, variant, AcquisitionType.GYE_COMPRADA);
+    }
+
+    protected Product saveProduct(Link sc, String code, String variant, AcquisitionType type) {
         return productRepository.save(Product.builder()
                 .code(code)
                 .quitoCode(type == AcquisitionType.QUITO ? "Q-100" : null)
-                .sku(sku)
                 .name("Bandera")
                 .variant(variant)
                 .currentSalePrice(new BigDecimal("15.00"))
                 .currentCostPrice(new BigDecimal("10.00"))
                 .utility(new BigDecimal("5.00"))
                 .acquisitionType(type)
-                .supplierCategory(sc)
+                .supplier(sc.supplier())
+                .category(sc.category())
                 .build());
     }
 }

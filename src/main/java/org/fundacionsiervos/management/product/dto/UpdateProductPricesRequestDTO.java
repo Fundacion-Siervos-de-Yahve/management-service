@@ -16,7 +16,7 @@ public record UpdateProductPricesRequestDTO(
         @NotBlank(message = "El código del producto es obligatorio")
         String productCode,
 
-        List<String> skus,
+        List<Long> ids,
 
         @Positive(message = "El nuevo precio de costo debe ser un valor positivo")
         BigDecimal newCostPrice,

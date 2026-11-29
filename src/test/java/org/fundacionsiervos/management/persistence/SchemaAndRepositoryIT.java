@@ -5,7 +5,7 @@ import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.entity.ProductPriceHistory;
 import org.fundacionsiervos.management.supplier.entity.Supplier;
-import org.fundacionsiervos.management.supplier.entity.SupplierCategory;
+import org.fundacionsiervos.management.support.AbstractIntegrationTest.Link;
 import org.fundacionsiervos.management.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -41,9 +41,11 @@ class SchemaAndRepositoryIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("categories: null when empty")
-        void categoryEmpty() {
-            assertNull(categoryRepository.findMaxNumericCode());
+        @DisplayName("categories: only the seeded Varios category exists")
+        void categoryOnlyDefault() {
+            // only the seeded "Varios" (03) exists
+            assertEquals(3, categoryRepository.findMaxNumericCode());
+            assertNull(categoryRepository.findMaxNumericCodeExcluding("03"));
         }
 
         @Test
@@ -57,14 +59,20 @@ class SchemaAndRepositoryIT extends AbstractIntegrationTest {
         }
 
         @Test
+        @DisplayName("migration seeds the 'Varios' category with code 03")
+        void defaultCategorySeeded() {
+            assertEquals("Varios", jdbc.queryForObject("SELECT name FROM categories WHERE code = '03'", String.class));
+        }
+
+        @Test
         @DisplayName("products: maximum code is calculated per supplier")
         void productMaxPerSupplier() {
             Category category = saveCategory("01");
-            SupplierCategory a = link(saveSupplier("PR01"), category);
-            SupplierCategory b = link(saveSupplier("PR02"), category);
-            saveProduct(a, "02", null, "S1");
-            saveProduct(a, "10", null, "S2");
-            saveProduct(b, "03", null, "S3");
+            Link a = link(saveSupplier("PR01"), category);
+            Link b = link(saveSupplier("PR02"), category);
+            saveProduct(a, "02", null);
+            saveProduct(a, "10", null);
+            saveProduct(b, "03", null);
 
             assertEquals(10, productRepository.findMaxNumericCodeBySupplierId(a.getSupplier().getId()));
             assertEquals(3, productRepository.findMaxNumericCodeBySupplierId(b.getSupplier().getId()));
@@ -93,78 +101,59 @@ class SchemaAndRepositoryIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("(supplier, category) association is unique")
-        void supplierCategory() {
-            Supplier s = saveSupplier("PR01");
-            Category c = saveCategory("01");
-            link(s, c);
-
-            assertThrows(DataIntegrityViolationException.class, () -> link(s, c));
-        }
-
-        @Test
-        @DisplayName("sku is unique")
-        void sku() {
-            SupplierCategory sc = link(saveSupplier("PR01"), saveCategory("01"));
-            saveProduct(sc, "01", "Roja", "S1");
-
-            assertThrows(DataIntegrityViolationException.class, () -> saveProduct(sc, "02", null, "S1"));
-        }
-
-        @Test
         @DisplayName("same code is allowed for different suppliers")
         void sameCodeDifferentSupplier() {
             Category c = saveCategory("01");
-            SupplierCategory a = link(saveSupplier("PR01"), c);
-            SupplierCategory b = link(saveSupplier("PR02"), c);
-            saveProduct(a, "01", null, "S1");
+            Link a = link(saveSupplier("PR01"), c);
+            Link b = link(saveSupplier("PR02"), c);
+            saveProduct(a, "01", null);
 
-            assertDoesNotThrow(() -> saveProduct(b, "01", null, "S2"));
+            assertDoesNotThrow(() -> saveProduct(b, "01", null));
         }
 
         @Test
         @DisplayName("same code is allowed for different variants of the same supplier")
         void sameCodeDifferentVariants() {
-            SupplierCategory sc = link(saveSupplier("PR01"), saveCategory("01"));
-            saveProduct(sc, "01", "Roja", "S1");
+            Link sc = link(saveSupplier("PR01"), saveCategory("01"));
+            saveProduct(sc, "01", "Roja");
 
-            assertDoesNotThrow(() -> saveProduct(sc, "01", "Azul", "S2"));
+            assertDoesNotThrow(() -> saveProduct(sc, "01", "Azul"));
         }
 
         @Test
         @DisplayName("(supplier, code, variant) is unique")
         void variantUnique() {
-            SupplierCategory sc = link(saveSupplier("PR01"), saveCategory("01"));
-            saveProduct(sc, "01", "Roja", "S1");
+            Link sc = link(saveSupplier("PR01"), saveCategory("01"));
+            saveProduct(sc, "01", "Roja");
 
-            assertThrows(DataIntegrityViolationException.class, () -> saveProduct(sc, "01", "Roja", "S2"));
+            assertThrows(DataIntegrityViolationException.class, () -> saveProduct(sc, "01", "Roja"));
         }
 
         @Test
         @DisplayName("(supplier, code, variant) is unique ignoring case")
         void variantUniqueIgnoringCase() {
-            SupplierCategory sc = link(saveSupplier("PR01"), saveCategory("01"));
-            saveProduct(sc, "01", "Roja", "S1");
+            Link sc = link(saveSupplier("PR01"), saveCategory("01"));
+            saveProduct(sc, "01", "Roja");
 
-            assertThrows(DataIntegrityViolationException.class, () -> saveProduct(sc, "01", "roja", "S2"));
+            assertThrows(DataIntegrityViolationException.class, () -> saveProduct(sc, "01", "roja"));
         }
 
         @Test
         @DisplayName("only one product without variant per (supplier, code)")
         void onlyOneBaseWithoutVariant() {
-            SupplierCategory sc = link(saveSupplier("PR01"), saveCategory("01"));
-            saveProduct(sc, "01", null, "S1");
+            Link sc = link(saveSupplier("PR01"), saveCategory("01"));
+            saveProduct(sc, "01", null);
 
-            assertThrows(DataIntegrityViolationException.class, () -> saveProduct(sc, "01", null, "S2"));
+            assertThrows(DataIntegrityViolationException.class, () -> saveProduct(sc, "01", null));
         }
 
         @Test
         @DisplayName("a base without variant may coexist with variants of the same code")
         void baseCoexistsWithVariants() {
-            SupplierCategory sc = link(saveSupplier("PR01"), saveCategory("01"));
-            saveProduct(sc, "01", null, "S1");
+            Link sc = link(saveSupplier("PR01"), saveCategory("01"));
+            saveProduct(sc, "01", null);
 
-            assertDoesNotThrow(() -> saveProduct(sc, "01", "Roja", "S2"));
+            assertDoesNotThrow(() -> saveProduct(sc, "01", "Roja"));
         }
     }
 
@@ -175,34 +164,34 @@ class SchemaAndRepositoryIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("variant existence check ignores case")
         void variantExistsIgnoreCase() {
-            SupplierCategory sc = link(saveSupplier("PR01"), saveCategory("01"));
-            saveProduct(sc, "01", "Roja", "S1");
+            Link sc = link(saveSupplier("PR01"), saveCategory("01"));
+            saveProduct(sc, "01", "Roja");
             Long supplierId = sc.getSupplier().getId();
 
-            assertTrue(productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(supplierId, "01", "ROJA"));
-            assertFalse(productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(supplierId, "01", "Azul"));
-            assertFalse(productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(-1L, "01", "Roja"));
+            assertTrue(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(supplierId, "01", "ROJA"));
+            assertFalse(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(supplierId, "01", "Azul"));
+            assertFalse(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(-1L, "01", "Roja"));
         }
 
         @Test
         @DisplayName("lookup by supplier and code returns every variant with supplier and category loaded")
         void groupLookup() {
-            SupplierCategory sc = link(saveSupplier("PR01"), saveCategory("01"));
-            saveProduct(sc, "01", "Roja", "S1");
-            saveProduct(sc, "01", "Azul", "S2");
-            saveProduct(sc, "02", null, "S3");
+            Link sc = link(saveSupplier("PR01"), saveCategory("01"));
+            saveProduct(sc, "01", "Roja");
+            saveProduct(sc, "01", "Azul");
+            saveProduct(sc, "02", null);
 
-            var group = productRepository.findAllBySupplierCategorySupplierIdAndCode(sc.getSupplier().getId(), "01");
+            var group = productRepository.findAllBySupplierIdAndCode(sc.getSupplier().getId(), "01");
 
             assertEquals(2, group.size());
-            assertEquals("PR01", group.getFirst().getSupplierCategory().getSupplier().getCode());
+            assertEquals("PR01", group.getFirst().getSupplier().getCode());
         }
 
         @Test
         @DisplayName("deleting a product cascades to its price history")
         void deleteCascadesHistory() {
-            SupplierCategory sc = link(saveSupplier("PR01"), saveCategory("01"));
-            Product product = saveProduct(sc, "01", null, "S1");
+            Link sc = link(saveSupplier("PR01"), saveCategory("01"));
+            Product product = saveProduct(sc, "01", null);
             productPriceHistoryRepository.save(ProductPriceHistory.builder()
                     .product(product)
                     .previousPrice(BigDecimal.TEN).newPrice(BigDecimal.TEN)
@@ -220,10 +209,10 @@ class SchemaAndRepositoryIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("acquisition type is persisted as text")
         void acquisitionTypePersisted() {
-            SupplierCategory sc = link(saveSupplier("PR01"), saveCategory("01"));
-            saveProduct(sc, "01", null, "S1", AcquisitionType.GYE_CONSIGNACION);
+            Link sc = link(saveSupplier("PR01"), saveCategory("01"));
+            saveProduct(sc, "01", null, AcquisitionType.GYE_CONSIGNACION);
 
-            String stored = jdbc.queryForObject("SELECT acquisition_type FROM products WHERE sku = 'S1'", String.class);
+            String stored = jdbc.queryForObject("SELECT acquisition_type FROM products LIMIT 1", String.class);
 
             assertEquals("GYE_CONSIGNACION", stored);
         }

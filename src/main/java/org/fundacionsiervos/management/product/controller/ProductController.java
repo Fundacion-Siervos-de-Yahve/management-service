@@ -53,11 +53,11 @@ public class ProductController {
         return ResponseEntity.ok(productService.updatePrices(request));
     }
 
-    @PatchMapping("/{sku}/variant")
+    @PatchMapping("/{id}/variant")
     public ResponseEntity<ProductResponseDTO> updateVariantLabel(
-            @PathVariable String sku,
+            @PathVariable Long id,
             @Valid @RequestBody UpdateVariantRequestDTO request) {
-        ProductResponseDTO updated = productService.updateVariantLabel(sku, request.variant());
+        ProductResponseDTO updated = productService.updateVariantLabel(id, request.variant());
         return ResponseEntity.ok(updated);
     }
 }
