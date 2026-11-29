@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import static org.fundacionsiervos.management.common.GlobalConstants.CODE_MAX_LENGTH;
 
 public record ProductRequestDTO (
+        @Pattern(regexp = "^\\d*$", message = "El código del producto debe ser numérico")
         String code,
 
         @Size(max = 10, message = CODE_MAX_LENGTH)
@@ -63,11 +64,14 @@ public record ProductRequestDTO (
     @AssertTrue(message = "El precio de venta no puede ser menor al precio de costo")
     @JsonIgnore
     public boolean isSalePriceGreaterThanCostPrice() {
+        if (salePrice == null || costPrice == null) {
+            return true;
+        }
         return salePrice.compareTo(costPrice) >= 0;
     }
 
     public boolean hasProductCode() {
-        return StringUtils.hasText(code.toString());
+        return StringUtils.hasText(code);
     }
 
     public boolean hasQuitoCode() {
