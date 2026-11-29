@@ -36,7 +36,7 @@ The OpenAPI documentation automatically detects and displays all available endpo
 ## Local Development Environment
 
 ### Database Management (Docker Compose)
-To manage the local MySQL environment, run the following commands from the project root directory:
+To manage the local MySQL environment, run the following commands from the project root directory (see also "Run the backend with Docker" below):
 
 * **Start the database in the background:**
   ```bash
@@ -50,6 +50,27 @@ To manage the local MySQL environment, run the following commands from the proje
   ```bash
   docker compose down -v && docker compose up -d
   ```
+
+---
+
+### Run the backend with Docker
+Two ways to work, using the same `docker-compose.yml`:
+
+```bash
+cp .env.example .env        # once; then fill in the MYSQL_* values
+
+# 1) Only the database (develop the API from your IDE)
+docker compose up -d
+
+# 2) Database + API in Docker (to test the frontend without installing Java)
+docker compose --profile full up -d --build
+```
+
+* **API:** `http://localhost:8055/v1/management` (change the port with `BACKEND_PORT`).
+* **Swagger:** `http://localhost:8055/v1/management/swagger-ui/index.html`.
+* **Stop:** `docker compose --profile full down`. **Reset (deletes the data):** `docker compose --profile full down -v`.
+* The backend service has the `full` profile, so a plain `docker compose up -d` never starts it.
+* The `Dockerfile` is the recipe that builds the API image (JDK to compile, small JRE to run, non-root user); `docker-compose.yml` decides which containers run together. All configuration comes from environment variables, so the same image can be deployed elsewhere: set `CORS_ALLOWED_ORIGINS` to the real frontend URL and use a persistent MySQL.
 
 ---
 
