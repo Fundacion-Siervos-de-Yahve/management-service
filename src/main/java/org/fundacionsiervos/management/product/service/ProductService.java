@@ -99,7 +99,7 @@ public class ProductService {
                 : productRepository.findAllBySupplierCategorySupplierIdAndCode(request.supplierId(), formattedCode);
 
         if (targets.isEmpty()) {
-            throw new ProductNotFoundException(formattedCode, request.skus().toString());
+            throw new ProductNotFoundException(formattedCode, String.valueOf(request.skus()));
         }
 
         if (isSpecificSkus && targets.size() != request.skus().stream().distinct().count()) {
@@ -108,7 +108,7 @@ public class ProductService {
             throw new InvalidSkuSupplierException();
         }
 
-        Long batchId = targets.size() > 1 ? System.currentTimeMillis() : null;
+        Long batchId = System.currentTimeMillis();
 
         for (Product product : targets) {
             BigDecimal oldSalePrice = product.getCurrentSalePrice();
@@ -166,7 +166,8 @@ public class ProductService {
         }
 
         SupplierCategory finalSupplierCategory = sample.getSupplierCategory();
-        if (!finalSupplierCategory.getCategory().getId().equals(request.categoryId())) {
+        if (finalSupplierCategory == null
+                || !finalSupplierCategory.getCategory().getId().equals(request.categoryId())) {
             finalSupplierCategory = supplierCategoryService.findOrCreate(supplierId, request.categoryId());
         }
 
@@ -193,8 +194,8 @@ public class ProductService {
         Product product = productRepository.findBySkuWithDetails(sku.trim())
                 .orElseThrow(() -> new ProductNotFoundException(sku));
 
-        Long supplierId = product.getSupplierCategory().getSupplier().getId();
-        String cleanVariant = newVariant.trim();
+        Long supplierId = product.getSupplier().getId();
+        String cleanVariant = normalizeVariant(newVariant);
 
         if (!cleanVariant.equalsIgnoreCase(product.getVariant())
                 && productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(
@@ -211,7 +212,7 @@ public class ProductService {
     @Transactional
     public ProductResponseDTO createVariant(CreateVariantRequestDTO request) {
         String formattedCode = categoryCodeFormatter.format(Integer.valueOf(request.productCode().trim()));
-        String cleanVariant = request.variant().trim();
+        String cleanVariant = normalizeVariant(request.variant());
 
         log.info("Creating variant '{}' for supplierId={}, productCode='{}'",
                 cleanVariant, request.supplierId(), formattedCode);
@@ -326,6 +327,6 @@ public class ProductService {
     }
 
     private String normalizeVariant(String variant) {
-        return (variant != null && !variant.isBlank()) ? variant.trim() : null;
+        return (variant != null && !variant.isBlank()) ? variant.trim().replaceAll("\\s+", " ") : null;
     }
 }
