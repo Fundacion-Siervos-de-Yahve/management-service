@@ -3,6 +3,7 @@ package org.fundacionsiervos.management.config;
 import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExistsException;
 import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
 import org.fundacionsiervos.management.product.exception.IllegalProductException;
+import org.fundacionsiervos.management.product.exception.InvalidSkuSupplierException;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
@@ -70,6 +71,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ProductNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleProductNotFoundException(ProductNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidSkuSupplierException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidSkuSupplierException(InvalidSkuSupplierException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(ex.getMessage()));
     }
 
     private Map<String, String> buildResponse(String message) {

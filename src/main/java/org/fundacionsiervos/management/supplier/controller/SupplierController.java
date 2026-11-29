@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.supplier.controller;
 
 import jakarta.validation.Valid;
 import org.fundacionsiervos.management.product.dto.ProductResponseDTO;
+import org.fundacionsiervos.management.product.dto.UpdateProductRequestDTO;
 import org.fundacionsiervos.management.product.service.ProductService;
 import org.fundacionsiervos.management.supplier.dto.SupplierRequestDTO;
 import org.fundacionsiervos.management.supplier.dto.SupplierResponseDTO;
@@ -48,5 +49,14 @@ public class SupplierController {
             @Valid @RequestBody SupplierRequestDTO supplierRequest
     ) {
         return ResponseEntity.ok().body(supplierService.updateSupplier(supplierId, supplierRequest));
+    }
+
+    @PutMapping("/{supplierId}/products/{productCode}")
+    public ResponseEntity<List<ProductResponseDTO>> updateProductGroup(
+            @PathVariable Long supplierId,
+            @PathVariable String productCode,
+            @Valid @RequestBody UpdateProductRequestDTO request) {
+        List<ProductResponseDTO> updatedProducts = productService.updateProductGroup(supplierId, productCode, request);
+        return ResponseEntity.ok(updatedProducts);
     }
 }

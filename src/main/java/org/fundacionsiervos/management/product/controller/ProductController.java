@@ -1,10 +1,7 @@
 package org.fundacionsiervos.management.product.controller;
 
 import jakarta.validation.Valid;
-import org.fundacionsiervos.management.product.dto.ProductRequestDTO;
-import org.fundacionsiervos.management.product.dto.ProductResponseDTO;
-import org.fundacionsiervos.management.product.dto.UpdateProductPricesRequestDTO;
-import org.fundacionsiervos.management.product.dto.UpdateProductRequestDTO;
+import org.fundacionsiervos.management.product.dto.*;
 import org.fundacionsiervos.management.product.service.ProductService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -43,16 +40,24 @@ public class ProductController {
                 .body(productService.createProduct(productRequest));
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<ProductResponseDTO> updateProduct(
-            @PathVariable Long id,
-            @Valid @RequestBody UpdateProductRequestDTO request) {
-        return ResponseEntity.ok(productService.updateProduct(id, request));
+    @PostMapping("/variants")
+    public ResponseEntity<ProductResponseDTO> createVariant(
+            @Valid @RequestBody CreateVariantRequestDTO request) {
+        ProductResponseDTO created = productService.createVariant(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PatchMapping("/prices")
     public ResponseEntity<List<ProductResponseDTO>> updateProductPrices(
             @Valid @RequestBody UpdateProductPricesRequestDTO request) {
         return ResponseEntity.ok(productService.updatePrices(request));
+    }
+
+    @PatchMapping("/{sku}/variant")
+    public ResponseEntity<ProductResponseDTO> updateVariantLabel(
+            @PathVariable String sku,
+            @Valid @RequestBody UpdateVariantRequestDTO request) {
+        ProductResponseDTO updated = productService.updateVariantLabel(sku, request.variant());
+        return ResponseEntity.ok(updated);
     }
 }

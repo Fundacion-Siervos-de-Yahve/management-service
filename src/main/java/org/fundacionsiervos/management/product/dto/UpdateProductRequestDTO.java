@@ -14,8 +14,6 @@ public record UpdateProductRequestDTO(
         @NotBlank(message = "El nombre del producto es obligatorio")
         String name,
 
-        String variant,
-
         AcquisitionType acquisitionType,
 
         @NotNull(message = "La categoría es obligatoria")

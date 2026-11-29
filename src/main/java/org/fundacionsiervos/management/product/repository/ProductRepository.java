@@ -67,5 +67,36 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         WHERE p.sku IN :skus
     """)
     List<Product> findAllBySkuIn(@Param("skus") List<String> skus);
+
+    @Query("""
+    SELECT p FROM Product p
+    JOIN FETCH p.supplierCategory sc
+    JOIN FETCH sc.supplier
+    JOIN FETCH sc.category
+    WHERE p.sku = :sku
+""")
+    Optional<Product> findBySkuWithDetails(@Param("sku") String sku);
+
+    @Query("""
+    SELECT p FROM Product p
+    JOIN FETCH p.supplierCategory sc
+    JOIN FETCH sc.supplier s
+    JOIN FETCH sc.category
+    WHERE s.id = :supplierId
+      AND p.code = :code
+      AND p.sku IN :skus
+""")
+    List<Product> findAllBySupplierIdAndCodeAndSkuIn(
+            @Param("supplierId") Long supplierId,
+            @Param("code") String code,
+            @Param("skus") List<String> skus
+    );
+
+
+    boolean existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(
+            Long supplierId,
+            String code,
+            String variant
+    );
 }
 
