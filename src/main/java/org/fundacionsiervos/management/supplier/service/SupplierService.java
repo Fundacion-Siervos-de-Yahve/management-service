@@ -50,10 +50,16 @@ public class SupplierService {
                 .toList();
     }
 
+    public Supplier getSupplier(Long id) {
+        log.info("Fetching supplier by id");
+
+        return supplierRepository.findById(id)
+                .orElseThrow(() -> new SupplierNotFoundException(id));
+    }
+
     @Transactional
     public SupplierResponseDTO updateSupplier(Long id, SupplierRequestDTO supplierRequestDTO) {
-        Supplier supplier = supplierRepository.findById(id)
-                .orElseThrow(() -> new SupplierNotFoundException(id));
+        Supplier supplier = getSupplier(id);
 
         if (supplierRequestDTO.hasCode()) {
             String requestedCode = supplierRequestDTO.code();

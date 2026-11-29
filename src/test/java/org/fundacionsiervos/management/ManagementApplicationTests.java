@@ -1,10 +1,9 @@
 package org.fundacionsiervos.management;
 
+import org.fundacionsiervos.management.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class ManagementApplicationTests {
+class ManagementApplicationTests extends AbstractIntegrationTest {
 
 	@Test
 	void contextLoads() {

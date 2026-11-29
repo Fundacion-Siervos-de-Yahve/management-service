@@ -17,9 +17,15 @@ public class Category {
     @Column(nullable = false, length = 150)
     private String name;
 
+    protected Category() {}
+
     public Category(String code, String name) {
         this.code = code;
         this.name = name;
+    }
+
+    public String getCode() {
+        return code;
     }
 
     public void setCode(String code) {

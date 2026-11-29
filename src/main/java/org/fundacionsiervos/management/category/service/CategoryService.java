@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+import static org.fundacionsiervos.management.common.GlobalConstants.DEFAULT_CATEGORY_CODE;
+
 @Slf4j
 @Service
 public class CategoryService {
@@ -42,7 +44,7 @@ public class CategoryService {
 
     @Transactional(readOnly = true)
     public List<CategoryResponseDTO> getAllCategories() {
-        log.info("Fetching all suppliers");
+        log.info("Fetching all categories");
 
         return categoryRepository.findAll()
                 .stream()
@@ -81,7 +83,8 @@ public class CategoryService {
     }
 
     private int getNextCode() {
-        Integer maxNumericCode = categoryRepository.findMaxNumericCode();
-        return maxNumericCode == null ? 1 : maxNumericCode +1;
+        Integer maxNumericCode = categoryRepository.findMaxNumericCodeExcluding(DEFAULT_CATEGORY_CODE);
+        int next = maxNumericCode == null ? 1 : maxNumericCode + 1;
+        return next == Integer.parseInt(DEFAULT_CATEGORY_CODE) ? next + 1 : next;
     }
 }

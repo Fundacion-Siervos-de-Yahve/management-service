@@ -1,0 +1,68 @@
+package org.fundacionsiervos.management.product.repository;
+
+import org.fundacionsiervos.management.product.entity.Product;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ProductRepository extends JpaRepository<Product, Long> {
+    boolean existsBySupplierIdAndCode(Long supplierId, String code);
+
+    boolean existsBySupplierIdAndCodeAndVariantIgnoreCase(Long supplierId, String code, String variant);
+
+    @Query("SELECT MAX(CAST(p.code AS int)) FROM Product p WHERE p.supplier.id = :supplierId")
+    Integer findMaxNumericCodeBySupplierId(@Param("supplierId") Long supplierId);
+
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplier
+        JOIN FETCH p.category
+        ORDER BY p.id DESC
+    """)
+    List<Product> findAllWithDetails();
+
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplier
+        JOIN FETCH p.category
+        WHERE p.id = :id
+    """)
+    Optional<Product> findByIdWithDetails(@Param("id") Long id);
+
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplier
+        JOIN FETCH p.category
+        WHERE p.supplier.id = :supplierId
+        ORDER BY p.code ASC
+    """)
+    List<Product> findAllBySupplierIdWithDetails(@Param("supplierId") Long supplierId);
+
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplier
+        JOIN FETCH p.category
+        WHERE p.supplier.id = :supplierId AND p.code = :code
+    """)
+    List<Product> findAllBySupplierIdAndCode(
+            @Param("supplierId") Long supplierId,
+            @Param("code") String code
+    );
+
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplier
+        JOIN FETCH p.category
+        WHERE p.supplier.id = :supplierId AND p.code = :code AND p.id IN :ids
+    """)
+    List<Product> findAllBySupplierIdAndCodeAndIdIn(
+            @Param("supplierId") Long supplierId,
+            @Param("code") String code,
+            @Param("ids") List<Long> ids
+    );
+}
