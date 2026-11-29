@@ -25,6 +25,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import static org.fundacionsiervos.management.common.GlobalConstants.LIKE_ESCAPE_CHAR;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -82,6 +84,19 @@ public class ProductService {
         Product product = productRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
         return ProductResponseDTO.from(product);
+    }
+
+    /** Searches by name (contains, ignoring case and accents), optionally within one supplier. */
+    @Transactional(readOnly = true)
+    public List<ProductResponseDTO> searchProducts(String name, Long supplierId) {
+        String escaped = name.trim()
+                .replace(String.valueOf(LIKE_ESCAPE_CHAR), LIKE_ESCAPE_CHAR + String.valueOf(LIKE_ESCAPE_CHAR))
+                .replace("%", LIKE_ESCAPE_CHAR + "%")
+                .replace("_", LIKE_ESCAPE_CHAR + "_");
+        return productRepository.searchByName(supplierId, "%" + escaped + "%")
+                .stream()
+                .map(ProductResponseDTO::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)

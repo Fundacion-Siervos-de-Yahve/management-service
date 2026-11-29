@@ -65,4 +65,18 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             @Param("code") String code,
             @Param("ids") List<Long> ids
     );
+
+    /**
+     * Products whose name contains the given text (pattern already escaped with {@code !}).
+     * Case and accent insensitivity comes from the MySQL column collation.
+     */
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplier s
+        JOIN FETCH p.category
+        WHERE (:supplierId IS NULL OR s.id = :supplierId)
+          AND p.name LIKE :pattern ESCAPE '!'
+        ORDER BY p.name, s.code, p.code, p.variant
+    """)
+    List<Product> searchByName(@Param("supplierId") Long supplierId, @Param("pattern") String pattern);
 }
