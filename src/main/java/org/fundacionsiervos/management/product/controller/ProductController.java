@@ -20,7 +20,11 @@ public class ProductController {
 
     @GetMapping
     public ResponseEntity<List<ProductResponseDTO>> getAllProducts(
-            @RequestParam(required = false) Long supplierId) {
+            @RequestParam(required = false) Long supplierId,
+            @RequestParam(required = false) String name) {
+        if (name != null && !name.isBlank()) {
+            return ResponseEntity.ok(productService.searchProducts(name, supplierId));
+        }
         if (supplierId != null) {
             return ResponseEntity.ok(productService.getProductsBySupplierId(supplierId));
         }

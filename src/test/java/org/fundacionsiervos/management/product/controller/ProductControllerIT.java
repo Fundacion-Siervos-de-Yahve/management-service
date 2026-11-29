@@ -229,6 +229,53 @@ class ProductControllerIT extends AbstractIntegrationTest {
         }
 
         @Test
+        @DisplayName("200 searches by name ignoring case and accents, across suppliers")
+        void searchByName() throws Exception {
+            Link other = link(saveSupplier("PR02"), category);
+            rename(saveProduct(sc, "01", "Roja"), "Cruz Procesional");
+            rename(saveProduct(other, "01", null), "CRUZ de madera");
+            rename(saveProduct(sc, "02", null), "Biblia");
+
+            mockMvc.perform(get("/products").param("name", "cruz"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(2)))
+                    .andExpect(jsonPath("$[*].supplier.code", containsInAnyOrder("PR01", "PR02")));
+            mockMvc.perform(get("/products").param("name", "  CRUZ  ")).andExpect(jsonPath("$", hasSize(2)));
+            mockMvc.perform(get("/products").param("name", "crúz")).andExpect(jsonPath("$", hasSize(2)));
+        }
+
+        @Test
+        @DisplayName("200 name search can be limited to one supplier")
+        void searchByNameAndSupplier() throws Exception {
+            Link other = link(saveSupplier("PR02"), category);
+            rename(saveProduct(sc, "01", null), "Cruz Procesional");
+            rename(saveProduct(other, "01", null), "Cruz de madera");
+
+            mockMvc.perform(get("/products").param("name", "cruz").param("supplierId", supplierId.toString()))
+                    .andExpect(jsonPath("$", hasSize(1)))
+                    .andExpect(jsonPath("$[0].supplier.code").value("PR01"));
+        }
+
+        @Test
+        @DisplayName("200 empty list when nothing matches; blank name returns everything")
+        void searchNoMatchAndBlank() throws Exception {
+            saveProduct(sc, "01", null);
+            mockMvc.perform(get("/products").param("name", "zzz")).andExpect(jsonPath("$", hasSize(0)));
+            mockMvc.perform(get("/products").param("name", "  ")).andExpect(jsonPath("$", hasSize(1)));
+        }
+
+        @Test
+        @DisplayName("LIKE wildcards typed by the user are treated as plain text")
+        void searchEscapesWildcards() throws Exception {
+            rename(saveProduct(sc, "01", null), "Cruz 100% madera");
+            rename(saveProduct(sc, "02", null), "Cruz Procesional");
+
+            mockMvc.perform(get("/products").param("name", "%")).andExpect(jsonPath("$", hasSize(1)));
+            mockMvc.perform(get("/products").param("name", "_")).andExpect(jsonPath("$", hasSize(0)));
+            mockMvc.perform(get("/products").param("name", "!")).andExpect(jsonPath("$", hasSize(0)));
+        }
+
+        @Test
         @DisplayName("200 returns a product by id")
         void byId() throws Exception {
             Product p = saveProduct(sc, "01", "Roja");
@@ -481,5 +528,9 @@ class ProductControllerIT extends AbstractIntegrationTest {
             mockMvc.perform(patch("/products/{id}/variant", ID).contentType(JSON).content("{\"variant\":\"azul\"}"))
                     .andExpect(status().isConflict());
         }
+    }
+
+    private void rename(Product product, String name) {
+        jdbc.update("UPDATE products SET name = ? WHERE id = ?", name, product.getId());
     }
 }

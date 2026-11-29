@@ -10,5 +10,8 @@ public class GlobalConstants {
     /** Code of the "Varios" category, created by migration V8. */
     public static final String DEFAULT_CATEGORY_CODE = "03";
 
+    /** Escape character used when building LIKE patterns from user text. */
+    public static final char LIKE_ESCAPE_CHAR = '!';
+
     public static final String CODE_MAX_LENGTH = "El código es demasiado largo (máximo 10 caracteres).";
 }
