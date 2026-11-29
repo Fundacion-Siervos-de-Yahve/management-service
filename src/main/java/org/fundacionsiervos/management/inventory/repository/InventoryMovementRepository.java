@@ -36,4 +36,41 @@ public interface InventoryMovementRepository extends JpaRepository<InventoryMove
         AcquisitionType getType();
         Long getTotal();
     }
+
+    /**
+     * Stock of every product (zero when it has no movements) up to and including {@code asOf}.
+     * The modality is the one recorded on each movement, so a later change of the product type does not
+     * rewrite history; a product with movements under two modalities appears once per modality.
+     */
+    @Query("""
+        SELECT p.id AS productId, p.code AS code, p.name AS name, p.variant AS variant,
+               COALESCE(m.acquisitionType, p.acquisitionType) AS acquisitionType,
+               s.id AS supplierId, s.code AS supplierCode, s.name AS supplierName,
+               COALESCE(SUM(CASE WHEN m.direction = org.fundacionsiervos.management.inventory.entity.MovementDirection.IN
+                                 THEN m.quantity ELSE -m.quantity END), 0) AS quantity
+        FROM Product p
+        JOIN p.supplier s
+        LEFT JOIN InventoryMovement m ON m.product = p AND m.movementDate <= :asOf
+        WHERE (:supplierId IS NULL OR s.id = :supplierId)
+          AND (:acquisitionType IS NULL OR m.acquisitionType = :acquisitionType
+               OR (m.id IS NULL AND p.acquisitionType = :acquisitionType))
+        GROUP BY p.id, p.code, p.name, p.variant, COALESCE(m.acquisitionType, p.acquisitionType),
+                 s.id, s.code, s.name
+        ORDER BY s.code, p.code, p.variant
+    """)
+    List<StockAsOfRow> findStockAsOf(@Param("asOf") LocalDate asOf,
+                                     @Param("supplierId") Long supplierId,
+                                     @Param("acquisitionType") AcquisitionType acquisitionType);
+
+    interface StockAsOfRow {
+        Long getProductId();
+        String getCode();
+        String getName();
+        String getVariant();
+        AcquisitionType getAcquisitionType();
+        Long getSupplierId();
+        String getSupplierCode();
+        String getSupplierName();
+        Long getQuantity();
+    }
 }

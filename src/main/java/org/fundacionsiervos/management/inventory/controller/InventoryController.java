@@ -5,7 +5,11 @@ import lombok.RequiredArgsConstructor;
 import org.fundacionsiervos.management.inventory.dto.*;
 import org.fundacionsiervos.management.inventory.service.InventoryExitService;
 import org.fundacionsiervos.management.inventory.service.KardexService;
+import org.fundacionsiervos.management.inventory.service.StockAsOfService;
 import org.fundacionsiervos.management.inventory.service.StockQueryService;
+import org.fundacionsiervos.management.product.entity.AcquisitionType;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
 import org.fundacionsiervos.management.inventory.service.InventoryEntryService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +25,7 @@ public class InventoryController {
     private final InventoryExitService exitService;
     private final StockQueryService stockQueryService;
     private final KardexService kardexService;
+    private final StockAsOfService stockAsOfService;
 
     @PostMapping("/entries")
     public ResponseEntity<List<InventoryMovementResponseDTO>> registerEntry(
@@ -48,5 +53,13 @@ public class InventoryController {
     @GetMapping("/kardex/products/{productId}")
     public ResponseEntity<KardexResponseDTO> getKardex(@PathVariable Long productId) {
         return ResponseEntity.ok(kardexService.getKardex(productId));
+    }
+
+    @GetMapping("/stock/as-of")
+    public ResponseEntity<StockAsOfResponseDTO> getStockAsOf(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) Long supplierId,
+            @RequestParam(required = false) AcquisitionType acquisitionType) {
+        return ResponseEntity.ok(stockAsOfService.getStockAsOf(date == null ? LocalDate.now() : date, supplierId, acquisitionType));
     }
 }
