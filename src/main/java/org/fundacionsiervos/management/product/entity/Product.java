@@ -1,6 +1,8 @@
 package org.fundacionsiervos.management.product.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import org.fundacionsiervos.management.supplier.entity.Supplier;
 import org.fundacionsiervos.management.supplier.entity.SupplierCategory;
@@ -9,7 +11,9 @@ import java.math.BigDecimal;
 
 @Entity
 @Getter
+@Builder
 @Table(name = "products")
+@AllArgsConstructor
 public class Product {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

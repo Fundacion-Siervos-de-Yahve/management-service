@@ -9,6 +9,7 @@ import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExi
 import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
 import org.fundacionsiervos.management.category.repository.CategoryRepository;
 import org.fundacionsiervos.management.common.code.CodeGenerator;
+import org.fundacionsiervos.management.supplier.service.SupplierCategoryService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,11 +21,13 @@ public class CategoryService {
     private final CategoryRepository categoryRepository;
     private final CategoryCodeFormatter categoryCodeFormatter;
     private final CodeGenerator codeGenerator;
+    private final SupplierCategoryService supplierCategoryService;
 
-    public CategoryService(CategoryRepository categoryRepository, CategoryCodeFormatter categoryCodeFormatter, CodeGenerator codeGenerator) {
+    public CategoryService(CategoryRepository categoryRepository, CategoryCodeFormatter categoryCodeFormatter, CodeGenerator codeGenerator, SupplierCategoryService supplierCategoryService) {
         this.categoryRepository = categoryRepository;
         this.categoryCodeFormatter = categoryCodeFormatter;
         this.codeGenerator = codeGenerator;
+        this.supplierCategoryService = supplierCategoryService;
     }
 
     @Transactional
@@ -42,7 +45,7 @@ public class CategoryService {
 
     @Transactional(readOnly = true)
     public List<CategoryResponseDTO> getAllCategories() {
-        log.info("Fetching all suppliers");
+        log.info("Fetching all categories");
 
         return categoryRepository.findAll()
                 .stream()
@@ -64,6 +67,7 @@ public class CategoryService {
             }
 
             category.setCode(requestedCode);
+            supplierCategoryService.updateCodesByCategory(id, requestedCode);
         }
 
         category.setName(categoryRequestDTO.name());

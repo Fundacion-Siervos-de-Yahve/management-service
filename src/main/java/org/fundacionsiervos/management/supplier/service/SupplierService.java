@@ -20,11 +20,13 @@ public class SupplierService {
     private final SupplierRepository supplierRepository;
     private final SupplierCodeFormatter supplierCodeFormatter;
     private final CodeGenerator codeGenerator;
+    private final SupplierCategoryService supplierCategoryService;
 
-    public SupplierService(SupplierRepository supplierRepository, SupplierCodeFormatter supplierCodeFormatter, CodeGenerator codeGenerator) {
+    public SupplierService(SupplierRepository supplierRepository, SupplierCodeFormatter supplierCodeFormatter, CodeGenerator codeGenerator, SupplierCategoryService supplierCategoryService) {
         this.supplierRepository = supplierRepository;
         this.supplierCodeFormatter = supplierCodeFormatter;
         this.codeGenerator = codeGenerator;
+        this.supplierCategoryService = supplierCategoryService;
     }
 
     @Transactional
@@ -50,10 +52,16 @@ public class SupplierService {
                 .toList();
     }
 
+    public Supplier getSupplier(Long id) {
+        log.info("Fetching supplier by id");
+
+        return supplierRepository.findById(id)
+                .orElseThrow(() -> new SupplierNotFoundException(id));
+    }
+
     @Transactional
     public SupplierResponseDTO updateSupplier(Long id, SupplierRequestDTO supplierRequestDTO) {
-        Supplier supplier = supplierRepository.findById(id)
-                .orElseThrow(() -> new SupplierNotFoundException(id));
+        Supplier supplier = getSupplier(id);
 
         if (supplierRequestDTO.hasCode()) {
             String requestedCode = supplierRequestDTO.code();
@@ -64,6 +72,7 @@ public class SupplierService {
             }
 
             supplier.setCode(requestedCode);
+            supplierCategoryService.updateCodesBySupplier(id, requestedCode);
         }
 
         supplier.setName(supplierRequestDTO.name());

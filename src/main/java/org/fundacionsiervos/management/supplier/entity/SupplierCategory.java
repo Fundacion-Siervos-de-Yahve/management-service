@@ -24,4 +24,14 @@ public class SupplierCategory {
     private String supplierCategoryCode;
 
     protected SupplierCategory() {}
+
+    public SupplierCategory(Supplier supplier, Category category) {
+        this.supplier = supplier;
+        this.category = category;
+        this.supplierCategoryCode = supplier.getCode() + category.getCode();
+    }
+
+    public void setSupplierCategoryCode(String supplierCategoryCode) {
+        this.supplierCategoryCode = supplierCategoryCode;
+    }
 }

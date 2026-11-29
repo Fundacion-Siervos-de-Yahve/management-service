@@ -1,6 +1,8 @@
 package org.fundacionsiervos.management.product.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
@@ -8,7 +10,9 @@ import java.time.LocalDateTime;
 
 @Entity
 @Getter
+@Builder
 @Table(name = "product_price_history")
+@AllArgsConstructor
 public class ProductPriceHistory {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
