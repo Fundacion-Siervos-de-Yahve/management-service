@@ -1,6 +1,8 @@
 package org.fundacionsiervos.management.supplier.controller;
 
 import jakarta.validation.Valid;
+import org.fundacionsiervos.management.product.dto.ProductResponseDTO;
+import org.fundacionsiervos.management.product.service.ProductService;
 import org.fundacionsiervos.management.supplier.dto.SupplierRequestDTO;
 import org.fundacionsiervos.management.supplier.dto.SupplierResponseDTO;
 import org.fundacionsiervos.management.supplier.service.SupplierService;
@@ -14,9 +16,11 @@ import java.util.List;
 @RequestMapping("/suppliers")
 public class SupplierController {
     private final SupplierService supplierService;
+    private final ProductService productService;
 
-    public SupplierController(SupplierService supplierService) {
+    public SupplierController(SupplierService supplierService, ProductService productService) {
         this.supplierService = supplierService;
+        this.productService = productService;
     }
 
     @PostMapping
@@ -31,6 +35,12 @@ public class SupplierController {
     public ResponseEntity<List<SupplierResponseDTO>> getAllSuppliers() {
         return ResponseEntity.ok().body(supplierService.getAllSuppliers());
     }
+
+    @GetMapping("/{supplierId}/products")
+    public ResponseEntity<List<ProductResponseDTO>> getProductsBySupplierId(@PathVariable Long supplierId) {
+        return ResponseEntity.ok(productService.getProductsBySupplierId(supplierId));
+    }
+
 
     @PutMapping("/{supplierId}")
     public ResponseEntity<SupplierResponseDTO> updateSupplier(

@@ -9,6 +9,7 @@ import org.fundacionsiervos.management.product.dto.ProductResponseDTO;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
+import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.product.repository.ProductRepository;
 import org.fundacionsiervos.management.supplier.entity.SupplierCategory;
 import org.fundacionsiervos.management.supplier.service.SupplierCategoryService;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -62,6 +64,30 @@ public class ProductService {
 
         return ProductResponseDTO.from(savedProduct);
     }
+
+    @Transactional(readOnly = true)
+    public List<ProductResponseDTO> getAllProducts() {
+        return productRepository.findAllWithDetails()
+                .stream()
+                .map(ProductResponseDTO::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ProductResponseDTO getProductById(Long id) {
+        Product product = productRepository.findByIdWithDetails(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+        return ProductResponseDTO.from(product);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductResponseDTO> getProductsBySupplierId(Long supplierId) {
+        return productRepository.findAllBySupplierIdWithDetails(supplierId)
+                .stream()
+                .map(ProductResponseDTO::from)
+                .toList();
+    }
+
 
     private SupplierCategory resolveSupplierCategory(Long supplierId, Long categoryId) {
         return supplierCategoryService.findOrCreate(supplierId, categoryId);

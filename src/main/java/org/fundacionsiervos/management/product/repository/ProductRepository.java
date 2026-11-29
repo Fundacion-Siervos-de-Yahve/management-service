@@ -6,16 +6,45 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+import java.util.Optional;
+
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
     boolean existsBySupplierCategorySupplierIdAndCode(Long supplierId, String code);
-
-    boolean existsBySku(String sku);
 
     @Query("SELECT MAX(CAST(p.code AS int)) FROM Product p WHERE p.supplierCategory.supplier.id = :supplierId")
     Integer findMaxNumericCodeBySupplierId(@Param("supplierId") Long supplierId);
 
     @Query("SELECT MAX(p.id) FROM Product p")
     Long findMaxId();
+
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplierCategory sc
+        JOIN FETCH sc.supplier
+        JOIN FETCH sc.category
+        ORDER BY p.id DESC
+    """)
+    List<Product> findAllWithDetails();
+
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplierCategory sc
+        JOIN FETCH sc.supplier
+        JOIN FETCH sc.category
+        WHERE p.id = :id
+    """)
+    Optional<Product> findByIdWithDetails(@Param("id") Long id);
+
+    @Query("""
+        SELECT p FROM Product p
+        JOIN FETCH p.supplierCategory sc
+        JOIN FETCH sc.supplier s
+        JOIN FETCH sc.category
+        WHERE s.id = :supplierId
+        ORDER BY p.code ASC
+    """)
+    List<Product> findAllBySupplierIdWithDetails(@Param("supplierId") Long supplierId);
 }
 
