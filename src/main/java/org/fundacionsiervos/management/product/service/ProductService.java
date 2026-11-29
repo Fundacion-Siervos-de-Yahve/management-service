@@ -114,37 +114,39 @@ public class ProductService {
         UUID batchId = UUID.randomUUID();
 
         for (Product product : targets) {
-            BigDecimal oldSalePrice = product.getCurrentSalePrice();
-            BigDecimal oldCostPrice = product.getCurrentCostPrice();
-
-            BigDecimal finalCostPrice = (request.newCostPrice() != null) ? request.newCostPrice() : oldCostPrice;
-            BigDecimal finalSalePrice = (request.newSalePrice() != null) ? request.newSalePrice() : oldSalePrice;
-
-            BigDecimal newUtility = finalSalePrice.subtract(finalCostPrice);
-            if (newUtility.compareTo(BigDecimal.ZERO) < 0) {
-                log.warn("Update rejected due to negative utility for id={}: cost={}, sale={}, utility={}",
-                        product.getId(), finalCostPrice, finalSalePrice, newUtility);
-                throw new IllegalProductException(
-                        finalSalePrice,
-                        finalCostPrice,
-                        product.getId()
-                );
-            }
-
-            if (finalCostPrice.compareTo(oldCostPrice) == 0 && finalSalePrice.compareTo(oldSalePrice) == 0) {
-                continue;
-            }
-
-            product.setCurrentCostPrice(finalCostPrice);
-            product.setCurrentSalePrice(finalSalePrice);
-            product.setUtility(newUtility);
-
-            productPriceHistoryService.logPriceUpdate(product, oldSalePrice, oldCostPrice, batchId);
+            applyPriceChange(product, request.newCostPrice(), request.newSalePrice(), batchId);
         }
 
         return targets.stream().map(ProductResponseDTO::from).toList();
     }
 
+
+    /** Applies new prices (null keeps the current one) to one product, logging history when something changes. */
+    @Transactional
+    public void applyPriceChange(Product product, BigDecimal newCostPrice, BigDecimal newSalePrice, UUID batchId) {
+        BigDecimal oldSalePrice = product.getCurrentSalePrice();
+        BigDecimal oldCostPrice = product.getCurrentCostPrice();
+
+        BigDecimal finalCostPrice = (newCostPrice != null) ? newCostPrice : oldCostPrice;
+        BigDecimal finalSalePrice = (newSalePrice != null) ? newSalePrice : oldSalePrice;
+
+        BigDecimal newUtility = finalSalePrice.subtract(finalCostPrice);
+        if (newUtility.compareTo(BigDecimal.ZERO) < 0) {
+            log.warn("Update rejected due to negative utility for id={}: cost={}, sale={}, utility={}",
+                    product.getId(), finalCostPrice, finalSalePrice, newUtility);
+            throw new IllegalProductException(finalSalePrice, finalCostPrice, product.getId());
+        }
+
+        if (finalCostPrice.compareTo(oldCostPrice) == 0 && finalSalePrice.compareTo(oldSalePrice) == 0) {
+            return;
+        }
+
+        product.setCurrentCostPrice(finalCostPrice);
+        product.setCurrentSalePrice(finalSalePrice);
+        product.setUtility(newUtility);
+
+        productPriceHistoryService.logPriceUpdate(product, oldSalePrice, oldCostPrice, batchId);
+    }
 
     @Transactional
     public List<ProductResponseDTO> updateProductGroup(Long supplierId, String productId, UpdateProductRequestDTO request) {
