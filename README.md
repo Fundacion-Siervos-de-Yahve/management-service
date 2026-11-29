@@ -11,6 +11,28 @@ The OpenAPI documentation automatically detects and displays all available endpo
 
 ---
 
+## Running the tests
+
+### Prerequisites
+* **Docker** running locally. Integration tests start a throwaway **MySQL 8.4** container through Testcontainers and apply the Flyway migrations on it.
+* No local MySQL, `.env` file or environment variables are needed to run the test suite.
+
+### Commands
+```bash
+# Whole suite (unit + integration)
+./gradlew test
+
+# A single class
+./gradlew test --tests '*ProductServiceTest'
+```
+
+### Conventions
+* Unit tests use Mockito and live next to the class they cover (`*Test`).
+* Integration tests extend `support/AbstractIntegrationTest` (`*IT`), share one container for the whole run, and clean every table after each test.
+* Tests describe the **desired** business behavior. While SG-36 defects are unfixed, some tests are expected to fail.
+
+---
+
 ## Local Development Environment
 
 ### Database Management (Docker Compose)

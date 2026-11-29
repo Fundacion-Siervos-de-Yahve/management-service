@@ -30,6 +30,9 @@ class SupplierServiceTest {
     @Mock
     private SupplierRepository supplierRepository;
 
+    @Mock
+    private SupplierCategoryService supplierCategoryService;
+
     @Spy
     private SupplierCodeFormatter codeFormatter;
 
