@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.config;
 
 import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExistsException;
 import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
+import org.fundacionsiervos.management.inventory.exception.InvalidMovementException;
 import org.fundacionsiervos.management.product.exception.IllegalProductException;
 import org.fundacionsiervos.management.product.exception.InvalidProductIdsException;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
@@ -75,6 +76,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidProductIdsException.class)
     public ResponseEntity<Map<String, String>> handleInvalidProductIdsException(InvalidProductIdsException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidMovementException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidMovementException(InvalidMovementException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(ex.getMessage()));
     }
 
