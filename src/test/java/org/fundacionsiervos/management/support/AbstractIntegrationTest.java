@@ -35,6 +35,9 @@ public abstract class AbstractIntegrationTest {
         MYSQL.start();
     }
 
+    /** An id that no test fixture ever creates. */
+    protected static final long UNKNOWN_ID = 999_999L;
+
     @Autowired
     protected MockMvc mockMvc;
     @Autowired

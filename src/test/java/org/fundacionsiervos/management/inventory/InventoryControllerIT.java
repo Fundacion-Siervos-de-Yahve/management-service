@@ -75,7 +75,7 @@ class InventoryControllerIT extends AbstractIntegrationTest {
         post(body("PURCHASE", today, "[]"), 400);
         post(body("REPAIR", today, "[" + line(p1, 1, ",\"unitCost\":1") + "]"), 400);
         post(body("PURCHASE", LocalDate.now().plusDays(1).toString(), "[" + line(p1, 1, ",\"unitCost\":1") + "]"), 400);
-        post(body("PURCHASE", today, "[{\"productId\":999999,\"quantity\":1,\"unitCost\":1}]"), 404);
+        post(body("PURCHASE", today, "[{\"productId\":" + UNKNOWN_ID + ",\"quantity\":1,\"unitCost\":1}]"), 404);
         post(body("PURCHASE", today, "[" + line(p1, 1, ",\"unitCost\":1,\"newSalePrice\":1,\"newCostPrice\":5") + "]"), 409);
         post(body("CUSTOMER_RETURN", "2026-01-05", "[" + line(p1, 2, "") + "]"), 201);
         assertEquals(2, stock.getStock(p1.getId(), null));
@@ -117,7 +117,7 @@ class InventoryControllerIT extends AbstractIntegrationTest {
         assertEquals(5, stock.getStock(p1.getId(), null));
         exit("PURCHASE", "2026-02-01", "[" + line(p1, 1, "") + "]", 400);
         exit("REPAIR", "2026-02-01", "[" + line(p1, 0, "") + "]", 400);
-        exit("REPAIR", "2026-02-01", "[{\"productId\":999999,\"quantity\":1}]", 404);
+        exit("REPAIR", "2026-02-01", "[{\"productId\":" + UNKNOWN_ID + ",\"quantity\":1}]", 404);
     }
 
     @Test
@@ -125,6 +125,6 @@ class InventoryControllerIT extends AbstractIntegrationTest {
         post(body("PURCHASE", "2026-01-01", "[" + line(p1, 5, ",\"unitCost\":5") + "]"), 201);
         Long entryId = jdbc.queryForObject("SELECT id FROM inventory_movements LIMIT 1", Long.class);
         exit("REPAIR", "2026-02-01", "[{\"productId\":" + p1.getId() + ",\"quantity\":1,\"relatedMovementId\":" + entryId + "}]", 201);
-        exit("REPAIR", "2026-02-01", "[{\"productId\":" + p1.getId() + ",\"quantity\":1,\"relatedMovementId\":999999}]", 400);
+        exit("REPAIR", "2026-02-01", "[{\"productId\":" + p1.getId() + ",\"quantity\":1,\"relatedMovementId\":" + UNKNOWN_ID + "}]", 400);
     }
 }

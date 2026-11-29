@@ -1,5 +1,7 @@
 package org.fundacionsiervos.management.inventory.entity;
 
+import static org.fundacionsiervos.management.inventory.InventoryConstants.REFERENCE_MAX_LENGTH;
+
 import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Getter;
@@ -37,7 +39,7 @@ public class InventoryMovement {
     @Column(name = "movement_date", nullable = false, updatable = false)
     private LocalDate movementDate;
 
-    @Column(length = 255, updatable = false)
+    @Column(length = REFERENCE_MAX_LENGTH, updatable = false)
     private String reference;
 
     @Column(name = "unit_cost", precision = 10, scale = 2, updatable = false)

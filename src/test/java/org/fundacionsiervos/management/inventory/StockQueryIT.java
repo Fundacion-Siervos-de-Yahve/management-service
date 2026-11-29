@@ -51,7 +51,7 @@ class StockQueryIT extends AbstractIntegrationTest {
 
     @Test
     void unknownProductIs404() throws Exception {
-        mockMvc.perform(get("/inventory/stock/products/{id}", 999999))
+        mockMvc.perform(get("/inventory/stock/products/{id}", UNKNOWN_ID))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").isNotEmpty());
     }
