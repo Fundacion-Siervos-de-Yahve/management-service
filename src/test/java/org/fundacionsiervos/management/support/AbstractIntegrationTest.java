@@ -50,6 +50,8 @@ public abstract class AbstractIntegrationTest {
 
     @AfterEach
     void cleanDatabase() {
+        jdbc.execute("UPDATE inventory_movements SET related_movement_id = NULL");
+        jdbc.execute("DELETE FROM inventory_movements");
         jdbc.execute("DELETE FROM product_price_history");
         jdbc.execute("DELETE FROM products");
         jdbc.execute("DELETE FROM suppliers");
