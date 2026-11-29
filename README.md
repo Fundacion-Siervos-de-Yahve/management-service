@@ -64,3 +64,13 @@ To maintain structural consistency, the project uses a strict sequential naming 
     * `V2__SG-45_create_users_table.sql`
 
 **Rule of engagement:** Never modify or edit a `.sql` migration file that has already been merged into the `main` branch. If a table structure needs modification, create a new sequential migration file instead (e.g., `V3`).
+
+---
+
+## Contribution workflow
+
+1. Update `main` (`git pull`) and create a branch: `feature|fix|refactor|test/SG-N-Description-in-english`.
+2. Implement the change and run `./gradlew test` (Docker required).
+3. Commit with `feat|fix|refactor|test[SG-N]: short description` (lowercase, English).
+4. Open a PR titled `SG-N - Description`. The body starts with `**Related ticket:** [SG-N](https://fundacion-siervos.atlassian.net/browse/SG-N)` (the PR template already includes it).
+5. Merge with **squash and merge**, using `SG-N - Description (#PR)` as the commit message.

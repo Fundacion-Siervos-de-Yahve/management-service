@@ -94,7 +94,7 @@ public class ProductService {
 
     @Transactional
     public List<ProductResponseDTO> updatePrices(UpdateProductPricesRequestDTO request) {
-        String formattedCode = categoryCodeFormatter.format(Integer.valueOf(request.productCode().trim()));
+        String formattedCode = categoryCodeFormatter.format(categoryCodeFormatter.parseNumber(request.productCode()));
         boolean isSpecificIds = request.ids() != null && !request.ids().isEmpty();
 
         List<Product> targets = isSpecificIds
@@ -150,7 +150,7 @@ public class ProductService {
 
     @Transactional
     public List<ProductResponseDTO> updateProductGroup(Long supplierId, String productId, UpdateProductRequestDTO request) {
-        String currentCode = categoryCodeFormatter.format(Integer.valueOf(productId.trim()));
+        String currentCode = categoryCodeFormatter.format(categoryCodeFormatter.parseNumber(productId));
         List<Product> siblings = productRepository.findAllBySupplierIdAndCode(supplierId, currentCode);
 
         if (siblings.isEmpty()) {
@@ -161,7 +161,7 @@ public class ProductService {
 
         String finalCode = currentCode;
         if (request.hasCode()) {
-            String formattedNewCode = categoryCodeFormatter.format(Integer.valueOf(request.code().trim()));
+            String formattedNewCode = categoryCodeFormatter.format(categoryCodeFormatter.parseNumber(request.code()));
             if (!currentCode.equalsIgnoreCase(formattedNewCode)) {
                 if (productRepository.existsBySupplierIdAndCode(supplierId, formattedNewCode)) {
                     throw new ProductAlreadyExistsException(formattedNewCode);
@@ -214,7 +214,7 @@ public class ProductService {
 
     @Transactional
     public ProductResponseDTO createVariant(CreateVariantRequestDTO request) {
-        String formattedCode = categoryCodeFormatter.format(Integer.valueOf(request.productCode().trim()));
+        String formattedCode = categoryCodeFormatter.format(categoryCodeFormatter.parseNumber(request.productCode()));
         String cleanVariant = normalizeVariant(request.variant());
 
         log.info("Creating variant '{}' for supplierId={}, productCode='{}'",
@@ -289,7 +289,7 @@ public class ProductService {
 
     private String resolveAndValidateProductCode(ProductRequestDTO request, Long supplierId) {
         if (request.hasProductCode()) {
-            String formattedCode = categoryCodeFormatter.format(Integer.valueOf(request.code().trim()));
+            String formattedCode = categoryCodeFormatter.format(categoryCodeFormatter.parseNumber(request.code()));
 
             if (productRepository.existsBySupplierIdAndCode(supplierId, formattedCode)) {
                 log.warn("Attempt to create a duplicate product: code='{}' already exists for providerId={}",

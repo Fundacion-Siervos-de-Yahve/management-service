@@ -89,6 +89,12 @@ class ProductDtoValidationTest {
         }
 
         @Test
+        @DisplayName("zero sale price and zero cost are valid")
+        void zeroPrices() {
+            assertTrue(validate(product(null, null, AcquisitionType.GYE_COMPRADA, "0", "0")).isEmpty());
+        }
+
+        @Test
         @DisplayName("missing prices produce field violations, not an exception")
         void missingPrices() {
             var violations = assertDoesNotThrow(
@@ -171,6 +177,12 @@ class ProductDtoValidationTest {
             assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", null, bd("5"), null)).isEmpty());
             assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", null, null, bd("5"))).isEmpty());
             assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", List.of(1L), bd("5"), bd("9"))).isEmpty());
+        }
+
+        @Test
+        @DisplayName("zero prices are valid")
+        void zeroPrices() {
+            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", null, bd("0"), bd("0"))).isEmpty());
         }
 
         @Test

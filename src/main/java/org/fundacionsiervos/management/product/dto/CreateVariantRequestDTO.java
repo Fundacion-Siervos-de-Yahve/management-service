@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import java.math.BigDecimal;
 
@@ -18,10 +18,10 @@ public record CreateVariantRequestDTO(
         @NotBlank(message = "El nombre de la variante es obligatorio")
         String variant,
 
-        @Positive(message = "El costo debe ser mayor a cero")
+        @PositiveOrZero(message = "El costo no puede ser negativo")
         BigDecimal costPrice,
 
-        @Positive(message = "El precio de venta debe ser mayor a cero")
+        @PositiveOrZero(message = "El precio de venta no puede ser negativo")
         BigDecimal salePrice
 ) {
     @AssertTrue(message = "Si envías ambos precios, el precio de venta no puede ser menor al costo")

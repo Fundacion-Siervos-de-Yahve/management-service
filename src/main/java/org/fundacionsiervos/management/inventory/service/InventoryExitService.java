@@ -45,6 +45,8 @@ public class InventoryExitService {
         String reference = request.reference() == null || request.reference().isBlank()
                 ? null : request.reference().trim();
 
+        MovementLinesValidator.assertNoRepeatedProducts(request.lines().stream().map(l -> l.productId()).toList());
+
         return request.lines().stream().map(line -> {
             Product product = productRepository.findByIdWithDetails(line.productId())
                     .orElseThrow(() -> new ProductNotFoundException(line.productId()));

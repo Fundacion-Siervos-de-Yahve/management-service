@@ -29,7 +29,7 @@ public class StockQueryService {
     /** Stock of every variant of a product group (supplier + code). */
     @Transactional(readOnly = true)
     public List<ProductStockResponseDTO> getByGroup(Long supplierId, String code) {
-        String formatted = codeFormatter.format(Integer.parseInt(code.trim()));
+        String formatted = codeFormatter.format(codeFormatter.parseNumber(code));
         List<Product> group = productRepository.findAllBySupplierIdAndCode(supplierId, formatted);
         if (group.isEmpty()) {
             throw new ProductNotFoundException(formatted, supplierId);

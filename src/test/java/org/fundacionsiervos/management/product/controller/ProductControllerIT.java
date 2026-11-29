@@ -113,6 +113,15 @@ class ProductControllerIT extends AbstractIntegrationTest {
         }
 
         @Test
+        @DisplayName("201 accepts zero sale price and zero cost")
+        void zeroPrices() throws Exception {
+            mockMvc.perform(post("/products").contentType(JSON)
+                            .content(productJson(null, null, "GYE_COMPRADA", null, "0", "0")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.utility").value(0));
+        }
+
+        @Test
         @DisplayName("400 when quitoCode is sent with a GYE type")
         void quitoWithGye() throws Exception {
             mockMvc.perform(post("/products").contentType(JSON)

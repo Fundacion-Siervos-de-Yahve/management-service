@@ -1,5 +1,7 @@
 package org.fundacionsiervos.management.supplier.component;
 
+import org.fundacionsiervos.management.common.exception.InvalidCodeException;
+
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.common.code.CodeFormatter;
 import org.springframework.stereotype.Component;
@@ -21,14 +23,14 @@ public class SupplierCodeFormatter implements CodeFormatter {
         if (code == null
                 || !code.startsWith(PREFIX)
                 || code.length() <= PREFIX.length()) {
-            throw new IllegalArgumentException("Invalid supplier code: " + code);
+            throw new InvalidCodeException("Invalid supplier code: " + code);
         }
 
         try {
             return Integer.parseInt(code.substring(PREFIX.length()));
         } catch (NumberFormatException exception) {
             log.warn("Bad code format: {}", code);
-            throw new IllegalArgumentException("Invalid supplier code: " + code, exception);
+            throw new InvalidCodeException("Invalid supplier code: " + code, exception);
         }
     }
 }

@@ -1,5 +1,7 @@
 package org.fundacionsiervos.management.category.component;
 
+import org.fundacionsiervos.management.common.exception.InvalidCodeException;
+
 import org.fundacionsiervos.management.common.code.CodeFormatter;
 import org.springframework.stereotype.Component;
 
@@ -18,9 +20,18 @@ public class CategoryCodeFormatter implements CodeFormatter {
     public int extractNumericPart(String code) {
         if (code == null
                 || !code.matches(VALIDATION_RULE)) {
-            throw new IllegalArgumentException("Invalid category code: " + code);
+            throw new InvalidCodeException("Invalid category code: " + code);
         }
 
         return Integer.parseInt(code);
+    }
+
+    /** Parses a numeric code sent by the client, failing with a 400-mapped exception when it is not a number. */
+    public int parseNumber(String rawCode) {
+        try {
+            return Integer.parseInt(rawCode.trim());
+        } catch (NumberFormatException | NullPointerException exception) {
+            throw new InvalidCodeException("El código '" + rawCode + "' no es numérico", exception);
+        }
     }
 }

@@ -58,6 +58,22 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("409 for data integrity violations, without leaking SQL details")
+    void dataIntegrity() {
+        var response = handler.handleDataIntegrityViolation(
+                new org.springframework.dao.DataIntegrityViolationException("could not execute statement [uk_secret]"));
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertFalse(response.getBody().get("message").contains("uk_secret"));
+    }
+
+    @Test
+    @DisplayName("400 for invalid codes")
+    void invalidCode() {
+        assertEquals(HttpStatus.BAD_REQUEST, handler.handleInvalidCodeException(
+                new org.fundacionsiervos.management.common.exception.InvalidCodeException("x")).getStatusCode());
+    }
+
+    @Test
     @DisplayName("400 for invalid skus")
     void invalidSkus() {
         assertEquals(HttpStatus.BAD_REQUEST,
