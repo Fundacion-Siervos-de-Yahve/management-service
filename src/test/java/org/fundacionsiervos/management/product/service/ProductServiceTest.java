@@ -6,12 +6,14 @@ import org.fundacionsiervos.management.product.dto.*;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.exception.IllegalProductException;
-import org.fundacionsiervos.management.product.exception.InvalidSkuSupplierException;
+import org.fundacionsiervos.management.product.exception.InvalidProductIdsException;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.product.repository.ProductRepository;
-import org.fundacionsiervos.management.supplier.entity.SupplierCategory;
-import org.fundacionsiervos.management.supplier.service.SupplierCategoryService;
+import org.fundacionsiervos.management.category.entity.Category;
+import org.fundacionsiervos.management.category.repository.CategoryRepository;
+import org.fundacionsiervos.management.supplier.entity.Supplier;
+import org.fundacionsiervos.management.supplier.repository.SupplierRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -30,6 +32,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.fundacionsiervos.management.support.ProductTestData.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -48,7 +51,9 @@ class ProductServiceTest {
     @Mock
     private ProductRepository productRepository;
     @Mock
-    private SupplierCategoryService supplierCategoryService;
+    private SupplierRepository supplierRepository;
+    @Mock
+    private CategoryRepository categoryRepository;
     @Mock
     private ProductPriceHistoryService productPriceHistoryService;
     @Spy
@@ -59,12 +64,15 @@ class ProductServiceTest {
     @InjectMocks
     private ProductService productService;
 
-    private SupplierCategory supplierCategory;
+    private Supplier supplier;
+    private Category category;
 
     @BeforeEach
     void setUp() {
-        supplierCategory = supplierCategory(supplier(SUPPLIER_ID, "PR01"), category(CATEGORY_ID, "03"));
-        when(supplierCategoryService.findOrCreate(SUPPLIER_ID, CATEGORY_ID)).thenReturn(supplierCategory);
+        supplier = supplier(SUPPLIER_ID, "PR01");
+        category = category(CATEGORY_ID, "03");
+        when(supplierRepository.findById(SUPPLIER_ID)).thenReturn(Optional.of(supplier));
+        when(categoryRepository.findById(CATEGORY_ID)).thenReturn(Optional.of(category));
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> {
             Product p = inv.getArgument(0);
             ReflectionTestUtils.setField(p, "id", 100L);
@@ -78,7 +86,7 @@ class ProductServiceTest {
     }
 
     private Product baseProduct(String code, String variant, AcquisitionType type) {
-        return product(10L, "000010", code, variant, "15.00", "10.00", type, supplierCategory);
+        return product(10L, code, variant, "15.00", "10.00", type, supplier, category);
     }
 
     @Nested
@@ -130,7 +138,7 @@ class ProductServiceTest {
         @Test
         @DisplayName("rejects an explicit code that already exists for the supplier")
         void rejectsDuplicateCode() {
-            when(productRepository.existsBySupplierCategorySupplierIdAndCode(SUPPLIER_ID, "07")).thenReturn(true);
+            when(productRepository.existsBySupplierIdAndCode(SUPPLIER_ID, "07")).thenReturn(true);
 
             assertThrows(ProductAlreadyExistsException.class, () -> productService.createProduct(
                     createRequest("7", null, null, AcquisitionType.GYE_COMPRADA)));
@@ -203,7 +211,7 @@ class ProductServiceTest {
         @BeforeEach
         void init() {
             template = baseProduct("01", null, AcquisitionType.QUITO);
-            when(productRepository.findAllBySupplierCategorySupplierIdAndCode(SUPPLIER_ID, "01"))
+            when(productRepository.findAllBySupplierIdAndCode(SUPPLIER_ID, "01"))
                     .thenReturn(List.of(template));
         }
 
@@ -256,7 +264,7 @@ class ProductServiceTest {
         @Test
         @DisplayName("rejects a duplicated variant in the same supplier and code")
         void rejectsDuplicateVariant() {
-            when(productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(
+            when(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(
                     SUPPLIER_ID, "01", "Roja")).thenReturn(true);
 
             assertThrows(ProductAlreadyExistsException.class, () -> productService.createVariant(
@@ -266,7 +274,7 @@ class ProductServiceTest {
         @Test
         @DisplayName("duplicate check uses the normalized variant (trim and collapsed spaces)")
         void duplicateCheckUsesNormalizedVariant() {
-            when(productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(
+            when(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(
                     SUPPLIER_ID, "01", "Rojo oscuro")).thenReturn(true);
 
             assertThrows(ProductAlreadyExistsException.class, () -> productService.createVariant(
@@ -298,22 +306,22 @@ class ProductServiceTest {
 
         @BeforeEach
         void init() {
-            red = product(11L, "000011", "01", "Roja", "15.00", "10.00", AcquisitionType.GYE_COMPRADA, supplierCategory);
-            blue = product(12L, "000012", "01", "Azul", "15.00", "10.00", AcquisitionType.GYE_COMPRADA, supplierCategory);
-            when(productRepository.findAllBySupplierCategorySupplierIdAndCode(SUPPLIER_ID, "01"))
+            red = product(11L, "01", "Roja", "15.00", "10.00", AcquisitionType.GYE_COMPRADA, supplier, category);
+            blue = product(12L, "01", "Azul", "15.00", "10.00", AcquisitionType.GYE_COMPRADA, supplier, category);
+            when(productRepository.findAllBySupplierIdAndCode(SUPPLIER_ID, "01"))
                     .thenReturn(new ArrayList<>(List.of(red, blue)));
-            when(productRepository.findAllBySupplierIdAndCodeAndSkuIn(eq(SUPPLIER_ID), eq("01"), any()))
-                    .thenAnswer(inv -> ((List<String>) inv.getArgument(2)).contains("000011")
+            when(productRepository.findAllBySupplierIdAndCodeAndIdIn(eq(SUPPLIER_ID), eq("01"), any()))
+                    .thenAnswer(inv -> ((List<Long>) inv.getArgument(2)).contains(11L)
                             ? new ArrayList<>(List.of(red)) : new ArrayList<Product>());
         }
 
-        private UpdateProductPricesRequestDTO request(List<String> skus, String cost, String sale) {
-            return new UpdateProductPricesRequestDTO(SUPPLIER_ID, "1", skus,
+        private UpdateProductPricesRequestDTO request(List<Long> ids, String cost, String sale) {
+            return new UpdateProductPricesRequestDTO(SUPPLIER_ID, "1", ids,
                     cost == null ? null : new BigDecimal(cost), sale == null ? null : new BigDecimal(sale));
         }
 
         @Test
-        @DisplayName("without skus updates the whole group and recalculates utility")
+        @DisplayName("without ids updates the whole group and recalculates utility")
         void updatesWholeGroup() {
             List<ProductResponseDTO> result = productService.updatePrices(request(null, "12.00", "30.00"));
 
@@ -326,8 +334,8 @@ class ProductServiceTest {
         }
 
         @Test
-        @DisplayName("empty skus list is treated as the whole group")
-        void emptySkusMeansGroup() {
+        @DisplayName("empty ids list is treated as the whole group")
+        void emptyIdsMeansGroup() {
             assertEquals(2, productService.updatePrices(request(List.of(), null, "30.00")).size());
         }
 
@@ -336,26 +344,26 @@ class ProductServiceTest {
         void groupSharesBatchId() {
             productService.updatePrices(request(null, null, "30.00"));
 
-            ArgumentCaptor<Long> batch = ArgumentCaptor.forClass(Long.class);
+            ArgumentCaptor<UUID> batch = ArgumentCaptor.forClass(UUID.class);
             verify(productPriceHistoryService, times(2)).logPriceUpdate(any(), any(), any(), batch.capture());
             assertNotNull(batch.getAllValues().get(0));
             assertEquals(batch.getAllValues().get(0), batch.getAllValues().get(1));
         }
 
         @Test
-        @DisplayName("a single-sku update also gets a non-null batchId")
+        @DisplayName("a single-id update also gets a non-null batchId")
         void singleSkuHasBatchId() {
-            productService.updatePrices(request(List.of("000011"), null, "30.00"));
+            productService.updatePrices(request(List.of(11L), null, "30.00"));
 
-            ArgumentCaptor<Long> batch = ArgumentCaptor.forClass(Long.class);
+            ArgumentCaptor<UUID> batch = ArgumentCaptor.forClass(UUID.class);
             verify(productPriceHistoryService).logPriceUpdate(eq(red), any(), any(), batch.capture());
             assertNotNull(batch.getValue());
         }
 
         @Test
-        @DisplayName("with skus only those products change")
-        void onlySelectedSkus() {
-            productService.updatePrices(request(List.of("000011"), null, "30.00"));
+        @DisplayName("with ids only those products change")
+        void onlySelectedIds() {
+            productService.updatePrices(request(List.of(11L), null, "30.00"));
 
             assertEquals(0, new BigDecimal("30.00").compareTo(red.getCurrentSalePrice()));
             assertEquals(0, new BigDecimal("15.00").compareTo(blue.getCurrentSalePrice()));
@@ -382,7 +390,7 @@ class ProductServiceTest {
         @Test
         @DisplayName("history keeps the previous and new values")
         void historyHasOldValues() {
-            productService.updatePrices(request(List.of("000011"), "12.00", "30.00"));
+            productService.updatePrices(request(List.of(11L), "12.00", "30.00"));
 
             verify(productPriceHistoryService).logPriceUpdate(eq(red),
                     eq(new BigDecimal("15.00")), eq(new BigDecimal("10.00")), any());
@@ -411,9 +419,9 @@ class ProductServiceTest {
         }
 
         @Test
-        @DisplayName("unknown code without skus answers 404, not NPE")
-        void unknownCodeWithoutSkus() {
-            when(productRepository.findAllBySupplierCategorySupplierIdAndCode(SUPPLIER_ID, "09"))
+        @DisplayName("unknown code without ids answers 404, not NPE")
+        void unknownCodeWithoutIds() {
+            when(productRepository.findAllBySupplierIdAndCode(SUPPLIER_ID, "09"))
                     .thenReturn(List.of());
 
             assertThrows(ProductNotFoundException.class, () -> productService.updatePrices(
@@ -421,20 +429,20 @@ class ProductServiceTest {
         }
 
         @Test
-        @DisplayName("skus that do not belong to the group are rejected")
-        void invalidSkus() {
-            when(productRepository.findAllBySupplierIdAndCodeAndSkuIn(eq(SUPPLIER_ID), eq("01"), any()))
+        @DisplayName("ids that do not belong to the group are rejected")
+        void invalidIds() {
+            when(productRepository.findAllBySupplierIdAndCodeAndIdIn(eq(SUPPLIER_ID), eq("01"), any()))
                     .thenReturn(List.of(red));
 
-            assertThrows(InvalidSkuSupplierException.class,
-                    () -> productService.updatePrices(request(List.of("000011", "999999"), null, "30.00")));
+            assertThrows(InvalidProductIdsException.class,
+                    () -> productService.updatePrices(request(List.of(11L, 999999L), null, "30.00")));
         }
 
         @Test
-        @DisplayName("unknown skus answer 404")
-        void unknownSkus() {
+        @DisplayName("unknown ids answer 404")
+        void unknownIds() {
             assertThrows(ProductNotFoundException.class,
-                    () -> productService.updatePrices(request(List.of("999999"), null, "30.00")));
+                    () -> productService.updatePrices(request(List.of(999999L), null, "30.00")));
         }
     }
 
@@ -447,9 +455,9 @@ class ProductServiceTest {
 
         @BeforeEach
         void init() {
-            red = product(11L, "000011", "01", "Roja", "15.00", "10.00", AcquisitionType.GYE_COMPRADA, supplierCategory);
-            blue = product(12L, "000012", "01", "Azul", "20.00", "10.00", AcquisitionType.GYE_CONSIGNACION, supplierCategory);
-            when(productRepository.findAllBySupplierCategorySupplierIdAndCode(SUPPLIER_ID, "01"))
+            red = product(11L, "01", "Roja", "15.00", "10.00", AcquisitionType.GYE_COMPRADA, supplier, category);
+            blue = product(12L, "01", "Azul", "20.00", "10.00", AcquisitionType.GYE_CONSIGNACION, supplier, category);
+            when(productRepository.findAllBySupplierIdAndCode(SUPPLIER_ID, "01"))
                     .thenReturn(List.of(red, blue));
         }
 
@@ -479,7 +487,7 @@ class ProductServiceTest {
         @Test
         @DisplayName("rejects a new code that is already used by the supplier")
         void rejectsExistingCode() {
-            when(productRepository.existsBySupplierCategorySupplierIdAndCode(SUPPLIER_ID, "08")).thenReturn(true);
+            when(productRepository.existsBySupplierIdAndCode(SUPPLIER_ID, "08")).thenReturn(true);
 
             assertThrows(ProductAlreadyExistsException.class, () -> productService.updateProductGroup(SUPPLIER_ID, "1",
                     new UpdateProductRequestDTO("8", null, "Bandera", AcquisitionType.GYE_COMPRADA, CATEGORY_ID)));
@@ -488,7 +496,7 @@ class ProductServiceTest {
         @Test
         @DisplayName("same code in the request is not a conflict")
         void sameCodeNotConflict() {
-            when(productRepository.existsBySupplierCategorySupplierIdAndCode(SUPPLIER_ID, "01")).thenReturn(true);
+            when(productRepository.existsBySupplierIdAndCode(SUPPLIER_ID, "01")).thenReturn(true);
 
             assertDoesNotThrow(() -> productService.updateProductGroup(SUPPLIER_ID, "1",
                     new UpdateProductRequestDTO("01", null, "Bandera", AcquisitionType.GYE_COMPRADA, CATEGORY_ID)));
@@ -520,36 +528,26 @@ class ProductServiceTest {
         }
 
         @Test
-        @DisplayName("same category does not create a new association")
+        @DisplayName("same category is not looked up again")
         void sameCategoryKeepsAssociation() {
             productService.updateProductGroup(SUPPLIER_ID, "1",
                     new UpdateProductRequestDTO(null, null, "Bandera", AcquisitionType.GYE_COMPRADA, CATEGORY_ID));
 
-            verify(supplierCategoryService, never()).findOrCreate(anyLong(), eq(99L));
-            assertSame(supplierCategory, red.getSupplierCategory());
+            verify(categoryRepository, never()).findById(99L);
+            assertSame(category, red.getCategory());
         }
 
         @Test
         @DisplayName("a different category moves the whole group")
         void changesCategory() {
-            SupplierCategory other = supplierCategory(supplier(SUPPLIER_ID, "PR01"), category(99L, "09"));
-            when(supplierCategoryService.findOrCreate(SUPPLIER_ID, 99L)).thenReturn(other);
+            Category other = category(99L, "09");
+            when(categoryRepository.findById(99L)).thenReturn(Optional.of(other));
 
             productService.updateProductGroup(SUPPLIER_ID, "1",
                     new UpdateProductRequestDTO(null, null, "Bandera", AcquisitionType.GYE_COMPRADA, 99L));
 
-            assertSame(other, red.getSupplierCategory());
-            assertSame(other, blue.getSupplierCategory());
-        }
-
-        @Test
-        @DisplayName("a product without category does not cause NPE")
-        void productWithoutCategory() {
-            red.setSupplierCategory(null);
-            blue.setSupplierCategory(null);
-
-            assertDoesNotThrow(() -> productService.updateProductGroup(SUPPLIER_ID, "1",
-                    new UpdateProductRequestDTO(null, null, "Bandera", AcquisitionType.GYE_COMPRADA, CATEGORY_ID)));
+            assertSame(other, red.getCategory());
+            assertSame(other, blue.getCategory());
         }
 
         @Test
@@ -568,14 +566,14 @@ class ProductServiceTest {
 
         @BeforeEach
         void init() {
-            red = product(11L, "000011", "01", "Roja", "15.00", "10.00", AcquisitionType.GYE_COMPRADA, supplierCategory);
-            when(productRepository.findBySkuWithDetails("000011")).thenReturn(Optional.of(red));
+            red = product(11L, "01", "Roja", "15.00", "10.00", AcquisitionType.GYE_COMPRADA, supplier, category);
+            when(productRepository.findByIdWithDetails(11L)).thenReturn(Optional.of(red));
         }
 
         @Test
         @DisplayName("renames the variant")
         void renames() {
-            ProductResponseDTO response = productService.updateVariantLabel("000011", "Verde");
+            ProductResponseDTO response = productService.updateVariantLabel(11L, "Verde");
 
             assertEquals("Verde", response.variant());
             assertEquals("Verde", red.getVariant());
@@ -584,7 +582,7 @@ class ProductServiceTest {
         @Test
         @DisplayName("normalizes the new label (trim and collapsed spaces)")
         void normalizes() {
-            productService.updateVariantLabel("000011", "  Verde    claro ");
+            productService.updateVariantLabel(11L, "  Verde    claro ");
 
             assertEquals("Verde claro", red.getVariant());
         }
@@ -592,39 +590,39 @@ class ProductServiceTest {
         @Test
         @DisplayName("rejects a label already used in the same supplier and code")
         void rejectsDuplicate() {
-            when(productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(
+            when(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(
                     SUPPLIER_ID, "01", "Azul")).thenReturn(true);
 
-            assertThrows(ProductAlreadyExistsException.class, () -> productService.updateVariantLabel("000011", "Azul"));
+            assertThrows(ProductAlreadyExistsException.class, () -> productService.updateVariantLabel(11L, "Azul"));
             assertEquals("Roja", red.getVariant());
         }
 
         @Test
         @DisplayName("duplicate check uses the normalized label")
         void duplicateUsesNormalized() {
-            when(productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(
+            when(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(
                     SUPPLIER_ID, "01", "Azul claro")).thenReturn(true);
 
             assertThrows(ProductAlreadyExistsException.class,
-                    () -> productService.updateVariantLabel("000011", " Azul   claro "));
+                    () -> productService.updateVariantLabel(11L, " Azul   claro "));
         }
 
         @Test
         @DisplayName("changing only the case of its own label is allowed")
         void sameLabelDifferentCase() {
-            when(productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(
+            when(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(
                     SUPPLIER_ID, "01", "roja")).thenReturn(true);
 
-            assertDoesNotThrow(() -> productService.updateVariantLabel("000011", "roja"));
+            assertDoesNotThrow(() -> productService.updateVariantLabel(11L, "roja"));
             assertEquals("roja", red.getVariant());
         }
 
         @Test
-        @DisplayName("404 when the sku does not exist")
+        @DisplayName("404 when the id does not exist")
         void skuNotFound() {
-            when(productRepository.findBySkuWithDetails("999999")).thenReturn(Optional.empty());
+            when(productRepository.findByIdWithDetails(999999L)).thenReturn(Optional.empty());
 
-            assertThrows(ProductNotFoundException.class, () -> productService.updateVariantLabel("999999", "Verde"));
+            assertThrows(ProductNotFoundException.class, () -> productService.updateVariantLabel(999999L, "Verde"));
         }
     }
 
@@ -638,7 +636,7 @@ class ProductServiceTest {
             Product p = baseProduct("01", null, AcquisitionType.GYE_COMPRADA);
             when(productRepository.findByIdWithDetails(10L)).thenReturn(Optional.of(p));
 
-            assertEquals("000010", productService.getProductById(10L).sku());
+            assertEquals(10L, productService.getProductById(10L).id());
         }
 
         @Test

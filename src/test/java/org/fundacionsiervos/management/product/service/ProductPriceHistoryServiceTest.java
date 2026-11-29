@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import static org.fundacionsiervos.management.support.ProductTestData.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,8 +30,8 @@ class ProductPriceHistoryServiceTest {
     private ProductPriceHistoryService service;
 
     private Product newProduct() {
-        return product(1L, "000001", "01", null, "15.00", "10.00", AcquisitionType.GYE_COMPRADA,
-                supplierCategory(supplier(1L, "PR01"), category(1L, "01")));
+        return product(1L, "01", null, "15.00", "10.00", AcquisitionType.GYE_COMPRADA,
+                supplier(1L, "PR01"), category(1L, "01"));
     }
 
     @Test
@@ -60,7 +61,7 @@ class ProductPriceHistoryServiceTest {
         p.setUtility(new BigDecimal("18.00"));
 
         LocalDateTime before = LocalDateTime.now().minusSeconds(1);
-        service.logPriceUpdate(p, new BigDecimal("15.00"), new BigDecimal("10.00"), 77L);
+        service.logPriceUpdate(p, new BigDecimal("15.00"), new BigDecimal("10.00"), UUID.fromString("00000000-0000-0000-0000-000000000077"));
 
         ArgumentCaptor<ProductPriceHistory> captor = ArgumentCaptor.forClass(ProductPriceHistory.class);
         verify(repository).save(captor.capture());
@@ -70,7 +71,7 @@ class ProductPriceHistoryServiceTest {
         assertEquals(new BigDecimal("10.00"), h.getPreviousCost());
         assertEquals(new BigDecimal("12.00"), h.getNewCost());
         assertEquals(new BigDecimal("18.00"), h.getUtility());
-        assertEquals(77L, h.getBatchId());
+        assertEquals(UUID.fromString("00000000-0000-0000-0000-000000000077"), h.getBatchId());
         assertTrue(h.getUpdatedAt().isAfter(before));
     }
 }

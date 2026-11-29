@@ -4,9 +4,12 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -40,8 +43,9 @@ public class ProductPriceHistory {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    @Column(name = "batch_id")
-    private Long batchId;
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "batch_id", length = 36, columnDefinition = "CHAR(36)")
+    private UUID batchId;
 
     protected ProductPriceHistory() {}
 }

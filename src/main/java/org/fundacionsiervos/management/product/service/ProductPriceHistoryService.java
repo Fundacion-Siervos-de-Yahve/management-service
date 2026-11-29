@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -20,8 +21,8 @@ public class ProductPriceHistoryService {
 
     @Transactional
     public void logInitialPrice(Product product) {
-        log.info("Recording initial price in history for productId={}, sku='{}', salePrice={}, costPrice={}",
-                product.getId(), product.getSku(), product.getCurrentSalePrice(), product.getCurrentCostPrice());
+        log.info("Recording initial price in history for productId={}, salePrice={}, costPrice={}",
+                product.getId(), product.getCurrentSalePrice(), product.getCurrentCostPrice());
 
         ProductPriceHistory initialHistory = ProductPriceHistory.builder()
                 .product(product)
@@ -38,9 +39,9 @@ public class ProductPriceHistoryService {
     }
 
     @Transactional
-    public void logPriceUpdate(Product product, BigDecimal oldSalePrice, BigDecimal oldCostPrice, Long batchId) {
-        log.info("Recording price update in history: productId={}, sku='{}', price: {} -> {}, cost: {} -> {}, batchId={}",
-                product.getId(), product.getSku(), oldSalePrice, product.getCurrentSalePrice(),
+    public void logPriceUpdate(Product product, BigDecimal oldSalePrice, BigDecimal oldCostPrice, UUID batchId) {
+        log.info("Recording price update in history: productId={}, price: {} -> {}, cost: {} -> {}, batchId={}",
+                product.getId(), oldSalePrice, product.getCurrentSalePrice(),
                 oldCostPrice, product.getCurrentCostPrice(), batchId);
 
         ProductPriceHistory updateHistory = ProductPriceHistory.builder()

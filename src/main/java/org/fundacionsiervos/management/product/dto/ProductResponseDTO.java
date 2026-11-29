@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 
 public record ProductResponseDTO(
         Long id,
-        String sku,
         String code,
         String quitoCode,
         String name,
@@ -23,13 +22,11 @@ public record ProductResponseDTO(
     public record CategorySummary(Long id, String code, String name) {}
 
     public static ProductResponseDTO from(Product product) {
-        var sc = product.getSupplierCategory();
-        var supplier = sc != null ? sc.getSupplier() : null;
-        var category = sc != null ? sc.getCategory() : null;
+        var supplier = product.getSupplier();
+        var category = product.getCategory();
 
         return new ProductResponseDTO(
                 product.getId(),
-                product.getSku(),
                 product.getCode(),
                 product.getQuitoCode(),
                 product.getName(),
@@ -38,8 +35,8 @@ public record ProductResponseDTO(
                 product.getCurrentSalePrice(),
                 product.getUtility(),
                 product.getAcquisitionType(),
-                supplier == null ? null : new SupplierSummary(supplier.getId(), supplier.getCode(), supplier.getName()),
-                category == null ? null : new CategorySummary(category.getId(), category.getCode(), category.getName())
+                new SupplierSummary(supplier.getId(), supplier.getCode(), supplier.getName()),
+                new CategorySummary(category.getId(), category.getCode(), category.getName())
         );
     }
 }

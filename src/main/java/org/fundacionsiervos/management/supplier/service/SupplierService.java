@@ -20,13 +20,11 @@ public class SupplierService {
     private final SupplierRepository supplierRepository;
     private final SupplierCodeFormatter supplierCodeFormatter;
     private final CodeGenerator codeGenerator;
-    private final SupplierCategoryService supplierCategoryService;
 
-    public SupplierService(SupplierRepository supplierRepository, SupplierCodeFormatter supplierCodeFormatter, CodeGenerator codeGenerator, SupplierCategoryService supplierCategoryService) {
+    public SupplierService(SupplierRepository supplierRepository, SupplierCodeFormatter supplierCodeFormatter, CodeGenerator codeGenerator) {
         this.supplierRepository = supplierRepository;
         this.supplierCodeFormatter = supplierCodeFormatter;
         this.codeGenerator = codeGenerator;
-        this.supplierCategoryService = supplierCategoryService;
     }
 
     @Transactional
@@ -72,7 +70,6 @@ public class SupplierService {
             }
 
             supplier.setCode(requestedCode);
-            supplierCategoryService.updateCodesBySupplier(id, requestedCode);
         }
 
         supplier.setName(supplierRequestDTO.name());

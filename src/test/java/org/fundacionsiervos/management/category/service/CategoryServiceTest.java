@@ -31,9 +31,6 @@ class CategoryServiceTest {
     @Mock
     private CategoryRepository categoryRepository;
 
-    @Mock
-    private org.fundacionsiervos.management.supplier.service.SupplierCategoryService supplierCategoryService;
-
     @Spy
     private CategoryCodeFormatter categoryCodeFormatter;
 
@@ -53,7 +50,7 @@ class CategoryServiceTest {
             // Arrange
             CategoryRequestDTO request = new CategoryRequestDTO(null, "Category Alpha");
 
-            when(categoryRepository.findMaxNumericCode()).thenReturn(4);
+            when(categoryRepository.findMaxNumericCodeExcluding("03")).thenReturn(4);
             when(categoryRepository.save(any(Category.class))).thenAnswer(invocation -> {
                 Category categoryToSave = invocation.getArgument(0);
                 ReflectionTestUtils.setField(categoryToSave, "id", 1L);
@@ -70,12 +67,21 @@ class CategoryServiceTest {
         }
 
         @Test
+        @DisplayName("Should skip the reserved 'Varios' code 03 when generating")
+        void shouldSkipDefaultCategoryCode() {
+            when(categoryRepository.findMaxNumericCodeExcluding("03")).thenReturn(2);
+            when(categoryRepository.save(any(Category.class))).thenAnswer(i -> i.getArgument(0));
+
+            assertEquals("04", categoryService.createCategory(new CategoryRequestDTO(null, "X")).code());
+        }
+
+        @Test
         @DisplayName("Should accept requested code if it is valid, greater than consecutive and unique")
         void shouldAcceptValidRequestedCode() {
             // Arrange
             CategoryRequestDTO request = new CategoryRequestDTO("10", "Category Beta");
 
-            when(categoryRepository.findMaxNumericCode()).thenReturn(4);
+            when(categoryRepository.findMaxNumericCodeExcluding("03")).thenReturn(4);
             when(categoryRepository.existsByCode("10")).thenReturn(false);
             when(categoryRepository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -92,7 +98,7 @@ class CategoryServiceTest {
             // Arrange
             CategoryRequestDTO request = new CategoryRequestDTO(null, "First Category");
 
-            when(categoryRepository.findMaxNumericCode()).thenReturn(null);
+            when(categoryRepository.findMaxNumericCodeExcluding("03")).thenReturn(null);
             when(categoryRepository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
             // Act

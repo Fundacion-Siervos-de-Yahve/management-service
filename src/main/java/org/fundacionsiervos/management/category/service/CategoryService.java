@@ -9,11 +9,12 @@ import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExi
 import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
 import org.fundacionsiervos.management.category.repository.CategoryRepository;
 import org.fundacionsiervos.management.common.code.CodeGenerator;
-import org.fundacionsiervos.management.supplier.service.SupplierCategoryService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+
+import static org.fundacionsiervos.management.common.GlobalConstants.DEFAULT_CATEGORY_CODE;
 
 @Slf4j
 @Service
@@ -21,13 +22,11 @@ public class CategoryService {
     private final CategoryRepository categoryRepository;
     private final CategoryCodeFormatter categoryCodeFormatter;
     private final CodeGenerator codeGenerator;
-    private final SupplierCategoryService supplierCategoryService;
 
-    public CategoryService(CategoryRepository categoryRepository, CategoryCodeFormatter categoryCodeFormatter, CodeGenerator codeGenerator, SupplierCategoryService supplierCategoryService) {
+    public CategoryService(CategoryRepository categoryRepository, CategoryCodeFormatter categoryCodeFormatter, CodeGenerator codeGenerator) {
         this.categoryRepository = categoryRepository;
         this.categoryCodeFormatter = categoryCodeFormatter;
         this.codeGenerator = codeGenerator;
-        this.supplierCategoryService = supplierCategoryService;
     }
 
     @Transactional
@@ -67,7 +66,6 @@ public class CategoryService {
             }
 
             category.setCode(requestedCode);
-            supplierCategoryService.updateCodesByCategory(id, requestedCode);
         }
 
         category.setName(categoryRequestDTO.name());
@@ -85,7 +83,8 @@ public class CategoryService {
     }
 
     private int getNextCode() {
-        Integer maxNumericCode = categoryRepository.findMaxNumericCode();
-        return maxNumericCode == null ? 1 : maxNumericCode +1;
+        Integer maxNumericCode = categoryRepository.findMaxNumericCodeExcluding(DEFAULT_CATEGORY_CODE);
+        int next = maxNumericCode == null ? 1 : maxNumericCode + 1;
+        return next == Integer.parseInt(DEFAULT_CATEGORY_CODE) ? next + 1 : next;
     }
 }

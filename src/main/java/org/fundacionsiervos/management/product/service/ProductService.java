@@ -8,17 +8,22 @@ import org.fundacionsiervos.management.product.dto.*;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.exception.IllegalProductException;
-import org.fundacionsiervos.management.product.exception.InvalidSkuSupplierException;
+import org.fundacionsiervos.management.product.exception.InvalidProductIdsException;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.product.repository.ProductRepository;
-import org.fundacionsiervos.management.supplier.entity.SupplierCategory;
-import org.fundacionsiervos.management.supplier.service.SupplierCategoryService;
+import org.fundacionsiervos.management.category.entity.Category;
+import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
+import org.fundacionsiervos.management.category.repository.CategoryRepository;
+import org.fundacionsiervos.management.supplier.entity.Supplier;
+import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
+import org.fundacionsiervos.management.supplier.repository.SupplierRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -27,39 +32,37 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final CategoryCodeFormatter categoryCodeFormatter;
     private final CodeGenerator codeGenerator;
-    private final SupplierCategoryService supplierCategoryService;
+    private final SupplierRepository supplierRepository;
+    private final CategoryRepository categoryRepository;
     private final ProductPriceHistoryService productPriceHistoryService;
-
-    private final String FORMAT = "%06d";
-    private final Long minNextCode = 1L;
 
     @Transactional
     public ProductResponseDTO createProduct(ProductRequestDTO request) {
         log.info("Starting product creation: name='{}', supplierId={}, categoryId={}",
                 request.name(), request.supplierId(), request.categoryId());
 
-        SupplierCategory supplierCategory = resolveSupplierCategory(request.supplierId(), request.categoryId());
-        String finalCode = resolveAndValidateProductCode(request, supplierCategory);
-        String generatedSku = generateSequentialSku();
+        Supplier supplier = findSupplier(request.supplierId());
+        Category category = findCategory(request.categoryId());
+        String finalCode = resolveAndValidateProductCode(request, supplier.getId());
         AcquisitionType resolvedAcquisitionType = resolveAcquisitionType(request);
         BigDecimal utility = calculateUtility(request.salePrice(), request.costPrice());
 
         Product product = Product.builder()
                 .code(finalCode)
                 .quitoCode(request.hasQuitoCode() ? request.quitoCode().trim() : null)
-                .sku(generatedSku)
                 .name(request.name().trim())
                 .variant(normalizeVariant(request.variant()))
                 .currentCostPrice(request.costPrice())
                 .currentSalePrice(request.salePrice())
                 .utility(utility)
                 .acquisitionType(resolvedAcquisitionType)
-                .supplierCategory(supplierCategory)
+                .supplier(supplier)
+                .category(category)
                 .build();
 
         Product savedProduct = productRepository.save(product);
-        log.info("Product saved successfully: id={}, sku='{}', code='{}', supplierCategoryCode='{}'",
-                savedProduct.getId(), savedProduct.getSku(), savedProduct.getCode(), supplierCategory.getSupplierCategoryCode());
+        log.info("Product saved successfully: id={}, code='{}', supplierId={}",
+                savedProduct.getId(), savedProduct.getCode(), supplier.getId());
 
         productPriceHistoryService.logInitialPrice(savedProduct);
 
@@ -92,23 +95,23 @@ public class ProductService {
     @Transactional
     public List<ProductResponseDTO> updatePrices(UpdateProductPricesRequestDTO request) {
         String formattedCode = categoryCodeFormatter.format(Integer.valueOf(request.productCode().trim()));
-        boolean isSpecificSkus = request.skus() != null && !request.skus().isEmpty();
+        boolean isSpecificIds = request.ids() != null && !request.ids().isEmpty();
 
-        List<Product> targets = isSpecificSkus
-                ? productRepository.findAllBySupplierIdAndCodeAndSkuIn(request.supplierId(), formattedCode, request.skus())
-                : productRepository.findAllBySupplierCategorySupplierIdAndCode(request.supplierId(), formattedCode);
+        List<Product> targets = isSpecificIds
+                ? productRepository.findAllBySupplierIdAndCodeAndIdIn(request.supplierId(), formattedCode, request.ids())
+                : productRepository.findAllBySupplierIdAndCode(request.supplierId(), formattedCode);
 
         if (targets.isEmpty()) {
-            throw new ProductNotFoundException(formattedCode, String.valueOf(request.skus()));
+            throw new ProductNotFoundException(formattedCode, String.valueOf(request.ids()));
         }
 
-        if (isSpecificSkus && targets.size() != request.skus().stream().distinct().count()) {
-            log.warn("Some SKUs do not belong to supplierId={} and code='{}': skus={}",
-                    request.supplierId(), formattedCode, request.skus());
-            throw new InvalidSkuSupplierException();
+        if (isSpecificIds && targets.size() != request.ids().stream().distinct().count()) {
+            log.warn("Some products do not belong to supplierId={} and code='{}': ids={}",
+                    request.supplierId(), formattedCode, request.ids());
+            throw new InvalidProductIdsException();
         }
 
-        Long batchId = System.currentTimeMillis();
+        UUID batchId = UUID.randomUUID();
 
         for (Product product : targets) {
             BigDecimal oldSalePrice = product.getCurrentSalePrice();
@@ -119,12 +122,12 @@ public class ProductService {
 
             BigDecimal newUtility = finalSalePrice.subtract(finalCostPrice);
             if (newUtility.compareTo(BigDecimal.ZERO) < 0) {
-                log.warn("Update rejected due to negative utility for sku='{}': cost={}, sale={}, utility={}",
-                        product.getSku(), finalCostPrice, finalSalePrice, newUtility);
+                log.warn("Update rejected due to negative utility for id={}: cost={}, sale={}, utility={}",
+                        product.getId(), finalCostPrice, finalSalePrice, newUtility);
                 throw new IllegalProductException(
                         finalSalePrice,
                         finalCostPrice,
-                        product.getSku()
+                        product.getId()
                 );
             }
 
@@ -146,7 +149,7 @@ public class ProductService {
     @Transactional
     public List<ProductResponseDTO> updateProductGroup(Long supplierId, String productId, UpdateProductRequestDTO request) {
         String currentCode = categoryCodeFormatter.format(Integer.valueOf(productId.trim()));
-        List<Product> siblings = productRepository.findAllBySupplierCategorySupplierIdAndCode(supplierId, currentCode);
+        List<Product> siblings = productRepository.findAllBySupplierIdAndCode(supplierId, currentCode);
 
         if (siblings.isEmpty()) {
             throw new ProductNotFoundException(currentCode, supplierId);
@@ -158,18 +161,16 @@ public class ProductService {
         if (request.hasCode()) {
             String formattedNewCode = categoryCodeFormatter.format(Integer.valueOf(request.code().trim()));
             if (!currentCode.equalsIgnoreCase(formattedNewCode)) {
-                if (productRepository.existsBySupplierCategorySupplierIdAndCode(supplierId, formattedNewCode)) {
+                if (productRepository.existsBySupplierIdAndCode(supplierId, formattedNewCode)) {
                     throw new ProductAlreadyExistsException(formattedNewCode);
                 }
                 finalCode = formattedNewCode;
             }
         }
 
-        SupplierCategory finalSupplierCategory = sample.getSupplierCategory();
-        if (finalSupplierCategory == null
-                || !finalSupplierCategory.getCategory().getId().equals(request.categoryId())) {
-            finalSupplierCategory = supplierCategoryService.findOrCreate(supplierId, request.categoryId());
-        }
+        Category finalCategory = sample.getCategory().getId().equals(request.categoryId())
+                ? sample.getCategory()
+                : findCategory(request.categoryId());
 
         AcquisitionType resolvedType = request.hasQuitoCode()
                 ? AcquisitionType.QUITO
@@ -182,7 +183,7 @@ public class ProductService {
             sibling.setQuitoCode(resolvedQuitoCode);
             sibling.setName(resolvedName);
             sibling.setAcquisitionType(resolvedType);
-            sibling.setSupplierCategory(finalSupplierCategory);
+            sibling.setCategory(finalCategory);
         }
 
         log.info("Updated {} records for product code='{}' (supplierId={})", siblings.size(), finalCode, supplierId);
@@ -190,20 +191,20 @@ public class ProductService {
     }
 
     @Transactional
-    public ProductResponseDTO updateVariantLabel(String sku, String newVariant) {
-        Product product = productRepository.findBySkuWithDetails(sku.trim())
-                .orElseThrow(() -> new ProductNotFoundException(sku));
+    public ProductResponseDTO updateVariantLabel(Long id, String newVariant) {
+        Product product = productRepository.findByIdWithDetails(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
 
         Long supplierId = product.getSupplier().getId();
         String cleanVariant = normalizeVariant(newVariant);
 
         if (!cleanVariant.equalsIgnoreCase(product.getVariant())
-                && productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(
+                && productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(
                 supplierId, product.getCode(), cleanVariant)) {
             throw new ProductAlreadyExistsException(cleanVariant, product.getCode());
         }
 
-        log.info("Updating variant label for SKU '{}': '{}' -> '{}'", sku, product.getVariant(), cleanVariant);
+        log.info("Updating variant label for id={}: '{}' -> '{}'", id, product.getVariant(), cleanVariant);
         product.setVariant(cleanVariant);
 
         return ProductResponseDTO.from(product);
@@ -217,7 +218,7 @@ public class ProductService {
         log.info("Creating variant '{}' for supplierId={}, productCode='{}'",
                 cleanVariant, request.supplierId(), formattedCode);
 
-        List<Product> siblings = productRepository.findAllBySupplierCategorySupplierIdAndCode(
+        List<Product> siblings = productRepository.findAllBySupplierIdAndCode(
                 request.supplierId(),
                 formattedCode
         );
@@ -229,7 +230,7 @@ public class ProductService {
             );
         }
 
-        if (productRepository.existsBySupplierCategorySupplierIdAndCodeAndVariantIgnoreCase(
+        if (productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(
                 request.supplierId(), formattedCode, cleanVariant)) {
             throw new ProductAlreadyExistsException(
                     cleanVariant,
@@ -254,41 +255,41 @@ public class ProductService {
             );
         }
 
-        String generatedSku = generateSequentialSku();
-
         Product newVariant = Product.builder()
                 .code(template.getCode())
                 .quitoCode(template.getQuitoCode())
-                .sku(generatedSku)
                 .name(template.getName())
                 .variant(cleanVariant)
                 .currentCostPrice(finalCostPrice)
                 .currentSalePrice(finalSalePrice)
                 .utility(utility)
                 .acquisitionType(template.getAcquisitionType())
-                .supplierCategory(template.getSupplierCategory())
+                .supplier(template.getSupplier())
+                .category(template.getCategory())
                 .build();
 
         Product savedVariant = productRepository.save(newVariant);
         productPriceHistoryService.logInitialPrice(savedVariant);
 
-        log.info("Variant successfully created: id={}, sku='{}', code='{}', variant='{}'",
-                savedVariant.getId(), savedVariant.getSku(), savedVariant.getCode(), savedVariant.getVariant());
+        log.info("Variant successfully created: id={}, code='{}', variant='{}'",
+                savedVariant.getId(), savedVariant.getCode(), savedVariant.getVariant());
 
         return ProductResponseDTO.from(savedVariant);
     }
 
-    private SupplierCategory resolveSupplierCategory(Long supplierId, Long categoryId) {
-        return supplierCategoryService.findOrCreate(supplierId, categoryId);
+    private Supplier findSupplier(Long id) {
+        return supplierRepository.findById(id).orElseThrow(() -> new SupplierNotFoundException(id));
     }
 
-    private String resolveAndValidateProductCode(ProductRequestDTO request, SupplierCategory supplierCategory) {
-        Long supplierId = supplierCategory.getSupplier().getId();
+    private Category findCategory(Long id) {
+        return categoryRepository.findById(id).orElseThrow(() -> new CategoryNotFoundException(id));
+    }
 
+    private String resolveAndValidateProductCode(ProductRequestDTO request, Long supplierId) {
         if (request.hasProductCode()) {
-            String formattedCode = categoryCodeFormatter.format(Integer.valueOf(request.code()));
+            String formattedCode = categoryCodeFormatter.format(Integer.valueOf(request.code().trim()));
 
-            if (productRepository.existsBySupplierCategorySupplierIdAndCode(supplierId, formattedCode)) {
+            if (productRepository.existsBySupplierIdAndCode(supplierId, formattedCode)) {
                 log.warn("Attempt to create a duplicate product: code='{}' already exists for providerId={}",
                         formattedCode, supplierId);
                 throw new ProductAlreadyExistsException(formattedCode);
@@ -300,7 +301,7 @@ public class ProductService {
         return codeGenerator.generate(
                 null,
                 nextCodeNumber,
-                code -> productRepository.existsBySupplierCategorySupplierIdAndCode(supplierId, code),
+                code -> productRepository.existsBySupplierIdAndCode(supplierId, code),
                 categoryCodeFormatter
         );
     }
@@ -308,12 +309,6 @@ public class ProductService {
     private int getNextProductCodeForSupplier(Long supplierId) {
         Integer maxNumericCode = productRepository.findMaxNumericCodeBySupplierId(supplierId);
         return maxNumericCode == null ? 1 : maxNumericCode + 1;
-    }
-
-    private String generateSequentialSku() {
-        Long maxId = productRepository.findMaxId();
-        long nextSequence = (maxId == null) ? minNextCode : maxId + minNextCode;
-        return String.format(FORMAT, nextSequence);
     }
 
     private AcquisitionType resolveAcquisitionType(ProductRequestDTO request) {

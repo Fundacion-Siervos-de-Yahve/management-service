@@ -170,7 +170,7 @@ class ProductDtoValidationTest {
         void validCombinations() {
             assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", null, bd("5"), null)).isEmpty());
             assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", null, null, bd("5"))).isEmpty());
-            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", List.of("000001"), bd("5"), bd("9"))).isEmpty());
+            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", List.of(1L), bd("5"), bd("9"))).isEmpty());
         }
 
         @Test

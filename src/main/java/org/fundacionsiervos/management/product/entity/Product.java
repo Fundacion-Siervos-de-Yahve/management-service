@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import org.fundacionsiervos.management.supplier.entity.Supplier;
-import org.fundacionsiervos.management.supplier.entity.SupplierCategory;
+import org.fundacionsiervos.management.category.entity.Category;
 
 import java.math.BigDecimal;
 
@@ -27,9 +27,6 @@ public class Product {
     @Column(name = "quito_code", length = 20)
     private String quitoCode;
 
-    @Column(unique = true, nullable = false, length = 20)
-    private String sku;
-
     @Column(nullable = false, length = 150)
     private String name;
 
@@ -49,13 +46,13 @@ public class Product {
     @Column(name = "acquisition_type", nullable = false, length = 30)
     private AcquisitionType acquisitionType;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name =  "supplier_category_id")
-    private SupplierCategory supplierCategory;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "supplier_id", nullable = false)
+    private Supplier supplier;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "category_id", nullable = false)
+    private Category category;
 
     protected Product() {}
-
-    public Supplier getSupplier() {
-        return supplierCategory != null ? supplierCategory.getSupplier() : null;
-    }
 }
