@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.inventory.service;
 
+import static org.fundacionsiervos.management.inventory.InventoryConstants.INITIAL_BALANCE;
 
 import lombok.RequiredArgsConstructor;
 import org.fundacionsiervos.management.inventory.dto.KardexEntryDTO;
@@ -29,7 +30,7 @@ public class KardexService {
                 .orElseThrow(() -> new ProductNotFoundException(productId));
 
         List<KardexEntryDTO> entries = new ArrayList<>();
-        int balance = 0;
+        int balance = INITIAL_BALANCE;
         for (InventoryMovement m : movementRepository.findAllByProductIdOrderByMovementDateAscIdAsc(productId)) {
             balance += m.getDirection() == MovementDirection.IN ? m.getQuantity() : -m.getQuantity();
             entries.add(new KardexEntryDTO(m.getId(), m.getMovementDate(), m.getDirection(), m.getReason(),

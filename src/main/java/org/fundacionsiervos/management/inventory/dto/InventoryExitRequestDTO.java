@@ -1,5 +1,7 @@
 package org.fundacionsiervos.management.inventory.dto;
 
+import static org.fundacionsiervos.management.inventory.InventoryConstants.REFERENCE_MAX_LENGTH;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.fundacionsiervos.management.inventory.entity.MovementReason;
@@ -17,7 +19,7 @@ public record InventoryExitRequestDTO(
         @NotNull(message = "La fecha es obligatoria")
         LocalDate movementDate,
 
-        @Size(max = 255, message = "La referencia no puede superar los 255 caracteres")
+        @Size(max = REFERENCE_MAX_LENGTH, message = "La referencia es demasiado larga")
         String reference,
 
         @NotEmpty(message = "Debe enviar al menos una línea")

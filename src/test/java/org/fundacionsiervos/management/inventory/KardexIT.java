@@ -63,7 +63,7 @@ class KardexIT extends AbstractIntegrationTest {
 
     @Test
     void unknownProductIs404() throws Exception {
-        mockMvc.perform(get("/inventory/kardex/products/{id}", 999999)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/inventory/kardex/products/{id}", UNKNOWN_ID)).andExpect(status().isNotFound());
     }
 
     @Test

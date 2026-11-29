@@ -1,5 +1,7 @@
 package org.fundacionsiervos.management.inventory.service;
 
+import static org.fundacionsiervos.management.inventory.InventoryConstants.INITIAL_BALANCE;
+
 import lombok.RequiredArgsConstructor;
 import org.fundacionsiervos.management.inventory.dto.InventoryExitRequestDTO;
 import org.fundacionsiervos.management.inventory.dto.InventoryExitResponseDTO;
@@ -77,7 +79,7 @@ public class InventoryExitService {
     }
 
     private void assertNoNegativeBalance(Long productId, LocalDate from) {
-        int balance = 0;
+        int balance = INITIAL_BALANCE;
         for (InventoryMovement m : movementRepository.findAllByProductIdOrderByMovementDateAscIdAsc(productId)) {
             balance += m.getDirection() == MovementDirection.IN ? m.getQuantity() : -m.getQuantity();
             if (balance < 0 && !m.getMovementDate().isBefore(from)) {
