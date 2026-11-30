@@ -30,6 +30,8 @@ public record ValuationResponseDTO(
     public record ProductValuation(
             Long productId,
             String code,
+            String fullCode,
+            String categoryCode,
             String name,
             String variant,
             AcquisitionType acquisitionType,

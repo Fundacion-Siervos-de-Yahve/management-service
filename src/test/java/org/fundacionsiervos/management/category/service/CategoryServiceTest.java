@@ -50,7 +50,7 @@ class CategoryServiceTest {
             // Arrange
             CategoryRequestDTO request = new CategoryRequestDTO(null, "Category Alpha");
 
-            when(categoryRepository.findMaxNumericCodeExcluding("03")).thenReturn(4);
+            when(categoryRepository.findAllCodes()).thenReturn(List.of("01", "02", "03", "04"));
             when(categoryRepository.save(any(Category.class))).thenAnswer(invocation -> {
                 Category categoryToSave = invocation.getArgument(0);
                 ReflectionTestUtils.setField(categoryToSave, "id", 1L);
@@ -67,9 +67,9 @@ class CategoryServiceTest {
         }
 
         @Test
-        @DisplayName("Should skip the reserved 'Varios' code 03 when generating")
+        @DisplayName("Should skip the existing 'Varios' code 03 and reuse gaps")
         void shouldSkipDefaultCategoryCode() {
-            when(categoryRepository.findMaxNumericCodeExcluding("03")).thenReturn(2);
+            when(categoryRepository.findAllCodes()).thenReturn(List.of("01", "02", "03", "05"));
             when(categoryRepository.save(any(Category.class))).thenAnswer(i -> i.getArgument(0));
 
             assertEquals("04", categoryService.createCategory(new CategoryRequestDTO(null, "X")).code());
@@ -81,8 +81,7 @@ class CategoryServiceTest {
             // Arrange
             CategoryRequestDTO request = new CategoryRequestDTO("10", "Category Beta");
 
-            when(categoryRepository.findMaxNumericCodeExcluding("03")).thenReturn(4);
-            when(categoryRepository.existsByCode("10")).thenReturn(false);
+            when(categoryRepository.findAllCodes()).thenReturn(List.of("01", "02", "03", "04"));
             when(categoryRepository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
             // Act
@@ -98,7 +97,7 @@ class CategoryServiceTest {
             // Arrange
             CategoryRequestDTO request = new CategoryRequestDTO(null, "First Category");
 
-            when(categoryRepository.findMaxNumericCodeExcluding("03")).thenReturn(null);
+            when(categoryRepository.findAllCodes()).thenReturn(List.of());
             when(categoryRepository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
             // Act

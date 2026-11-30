@@ -15,10 +15,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class StockQueryIT extends AbstractIntegrationTest {
     Product red, blue;
     Long supplierId;
+    org.fundacionsiervos.management.category.entity.Category category;
 
     @BeforeEach
     void setUp() {
-        var l = link(saveSupplier("PR01"), saveCategory("01"));
+        category = saveCategory("01");
+        var l = link(saveSupplier("PR01"), category);
         supplierId = l.supplier().getId();
         red = saveProduct(l, "01", "Roja", AcquisitionType.GYE_CONSIGNACION);
         blue = saveProduct(l, "01", "Azul");
@@ -59,7 +61,7 @@ class StockQueryIT extends AbstractIntegrationTest {
     @Test
     void stockByGroupListsEveryVariant() throws Exception {
         entry(red, 3);
-        mockMvc.perform(get("/inventory/stock").param("supplierId", supplierId.toString()).param("code", "1"))
+        mockMvc.perform(get("/inventory/stock").param("supplierId", supplierId.toString()).param("categoryId", category.getId().toString()).param("code", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[?(@.variant=='Roja')].quantity").value(3))
@@ -68,13 +70,13 @@ class StockQueryIT extends AbstractIntegrationTest {
 
     @Test
     void unknownGroupIs404() throws Exception {
-        mockMvc.perform(get("/inventory/stock").param("supplierId", supplierId.toString()).param("code", "9"))
+        mockMvc.perform(get("/inventory/stock").param("supplierId", supplierId.toString()).param("categoryId", category.getId().toString()).param("code", "9"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void nonNumericCodeIs400() throws Exception {
-        mockMvc.perform(get("/inventory/stock").param("supplierId", supplierId.toString()).param("code", "abc"))
+        mockMvc.perform(get("/inventory/stock").param("supplierId", supplierId.toString()).param("categoryId", category.getId().toString()).param("code", "abc"))
                 .andExpect(status().isBadRequest());
     }
 }

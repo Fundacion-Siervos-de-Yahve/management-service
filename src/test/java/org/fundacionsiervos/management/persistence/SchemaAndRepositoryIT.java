@@ -15,47 +15,32 @@ import org.springframework.dao.DataIntegrityViolationException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SchemaAndRepositoryIT extends AbstractIntegrationTest {
 
     @Nested
-    @DisplayName("findMaxNumericCode")
-    class MaxNumericCode {
+    @DisplayName("codes already in use")
+    class CodesInUse {
 
         @Test
-        @DisplayName("suppliers: null when empty")
-        void supplierEmpty() {
-            assertNull(supplierRepository.findMaxNumericCode());
-        }
-
-        @Test
-        @DisplayName("suppliers: numeric (not lexicographic) maximum, ignoring codes that do not match PR + digits")
-        void supplierMax() {
+        @DisplayName("suppliers: every code is returned, including those outside PR + digits")
+        void supplierCodes() {
             saveSupplier("PR02");
             saveSupplier("PR10");
-            saveSupplier("PR9");
             saveSupplier("XX99");
 
-            assertEquals(10, supplierRepository.findMaxNumericCode());
+            assertThat(supplierRepository.findAllCodes()).containsExactlyInAnyOrder("PR02", "PR10", "XX99");
         }
 
         @Test
-        @DisplayName("categories: only the seeded Varios category exists")
-        void categoryOnlyDefault() {
-            // only the seeded "Varios" (03) exists
-            assertEquals(3, categoryRepository.findMaxNumericCode());
-            assertNull(categoryRepository.findMaxNumericCodeExcluding("03"));
-        }
-
-        @Test
-        @DisplayName("categories: numeric (not lexicographic) maximum")
-        void categoryMax() {
+        @DisplayName("categories: the seeded Varios category (03) is already in use")
+        void categoryCodes() {
             saveCategory("02");
             saveCategory("10");
-            saveCategory("9");
 
-            assertEquals(10, categoryRepository.findMaxNumericCode());
+            assertThat(categoryRepository.findAllCodes()).containsExactlyInAnyOrder("02", "03", "10");
         }
 
         @Test
@@ -65,18 +50,22 @@ class SchemaAndRepositoryIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("products: maximum code is calculated per supplier")
-        void productMaxPerSupplier() {
-            Category category = saveCategory("01");
-            Link a = link(saveSupplier("PR01"), category);
-            Link b = link(saveSupplier("PR02"), category);
-            saveProduct(a, "02", null);
-            saveProduct(a, "10", null);
-            saveProduct(b, "03", null);
+        @DisplayName("products: used numbers are listed per supplier and category")
+        void productCodesPerSupplierAndCategory() {
+            Category cat1 = saveCategory("01");
+            Category cat2 = saveCategory("02");
+            var s1 = saveSupplier("PR01");
+            var s2 = saveSupplier("PR02");
+            saveProduct(link(s1, cat1), "02", null);
+            saveProduct(link(s1, cat1), "10", null);
+            saveProduct(link(s1, cat2), "01", null);
+            saveProduct(link(s2, cat1), "03", null);
 
-            assertEquals(10, productRepository.findMaxNumericCodeBySupplierId(a.getSupplier().getId()));
-            assertEquals(3, productRepository.findMaxNumericCodeBySupplierId(b.getSupplier().getId()));
-            assertNull(productRepository.findMaxNumericCodeBySupplierId(-1L));
+            assertThat(productRepository.findCodesBySupplierIdAndCategoryId(s1.getId(), cat1.getId()))
+                    .containsExactlyInAnyOrder("02", "10");
+            assertThat(productRepository.findCodesBySupplierIdAndCategoryId(s1.getId(), cat2.getId()))
+                    .containsExactly("01");
+            assertThat(productRepository.findCodesBySupplierIdAndCategoryId(s2.getId(), cat2.getId())).isEmpty();
         }
     }
 
@@ -130,7 +119,7 @@ class SchemaAndRepositoryIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("(supplier, code, variant) is unique ignoring case")
+        @DisplayName("(supplier, category, code, variant) is unique ignoring case")
         void variantUniqueIgnoringCase() {
             Link sc = link(saveSupplier("PR01"), saveCategory("01"));
             saveProduct(sc, "01", "Roja");
@@ -139,7 +128,7 @@ class SchemaAndRepositoryIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("only one product without variant per (supplier, code)")
+        @DisplayName("only one product without variant per (supplier, category, code)")
         void onlyOneBaseWithoutVariant() {
             Link sc = link(saveSupplier("PR01"), saveCategory("01"));
             saveProduct(sc, "01", null);
@@ -157,6 +146,18 @@ class SchemaAndRepositoryIT extends AbstractIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("the same article number can be used in different categories of one supplier, but not twice in one")
+    void sameNumberInDifferentCategories() {
+        var supplier = saveSupplier("PR01");
+        Link cat1 = link(supplier, saveCategory("01"));
+        Link cat2 = link(supplier, saveCategory("02"));
+        saveProduct(cat1, "01", null);
+
+        assertDoesNotThrow(() -> saveProduct(cat2, "01", null));
+        assertThrows(DataIntegrityViolationException.class, () -> saveProduct(cat1, "01", null));
+    }
+
     @Nested
     @DisplayName("queries and cascade")
     class Queries {
@@ -168,20 +169,22 @@ class SchemaAndRepositoryIT extends AbstractIntegrationTest {
             saveProduct(sc, "01", "Roja");
             Long supplierId = sc.getSupplier().getId();
 
-            assertTrue(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(supplierId, "01", "ROJA"));
-            assertFalse(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(supplierId, "01", "Azul"));
-            assertFalse(productRepository.existsBySupplierIdAndCodeAndVariantIgnoreCase(-1L, "01", "Roja"));
+            Long categoryId = sc.getCategory().getId();
+
+            assertTrue(productRepository.existsBySupplierIdAndCategoryIdAndCodeAndVariantIgnoreCase(supplierId, categoryId, "01", "ROJA"));
+            assertFalse(productRepository.existsBySupplierIdAndCategoryIdAndCodeAndVariantIgnoreCase(supplierId, categoryId, "01", "Azul"));
+            assertFalse(productRepository.existsBySupplierIdAndCategoryIdAndCodeAndVariantIgnoreCase(-1L, categoryId, "01", "Roja"));
         }
 
         @Test
-        @DisplayName("lookup by supplier and code returns every variant with supplier and category loaded")
+        @DisplayName("lookup by supplier, category and code returns every variant with supplier and category loaded")
         void groupLookup() {
             Link sc = link(saveSupplier("PR01"), saveCategory("01"));
             saveProduct(sc, "01", "Roja");
             saveProduct(sc, "01", "Azul");
             saveProduct(sc, "02", null);
 
-            var group = productRepository.findAllBySupplierIdAndCode(sc.getSupplier().getId(), "01");
+            var group = productRepository.findAllBySupplierIdAndCategoryIdAndCode(sc.getSupplier().getId(), sc.getCategory().getId(), "01");
 
             assertEquals(2, group.size());
             assertEquals("PR01", group.getFirst().getSupplier().getCode());

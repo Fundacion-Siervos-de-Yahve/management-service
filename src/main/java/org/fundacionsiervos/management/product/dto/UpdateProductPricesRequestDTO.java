@@ -13,6 +13,9 @@ public record UpdateProductPricesRequestDTO(
         @NotNull(message = "El ID del proveedor es obligatorio")
         Long supplierId,
 
+        @NotNull(message = "La categoría es obligatoria")
+        Long categoryId,
+
         @NotBlank(message = "El código del producto es obligatorio")
         String productCode,
 

@@ -48,8 +48,8 @@ public class InventoryController {
 
     @GetMapping("/stock")
     public ResponseEntity<List<ProductStockResponseDTO>> getStockByCode(
-            @RequestParam Long supplierId, @RequestParam String code) {
-        return ResponseEntity.ok(stockQueryService.getByGroup(supplierId, code));
+            @RequestParam Long supplierId, @RequestParam Long categoryId, @RequestParam String code) {
+        return ResponseEntity.ok(stockQueryService.getByGroup(supplierId, categoryId, code));
     }
 
     @GetMapping("/kardex/products/{productId}")

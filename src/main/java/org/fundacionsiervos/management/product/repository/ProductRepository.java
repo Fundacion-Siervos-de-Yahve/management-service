@@ -11,12 +11,15 @@ import java.util.Optional;
 
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
-    boolean existsBySupplierIdAndCode(Long supplierId, String code);
+    boolean existsBySupplierIdAndCategoryIdAndCode(Long supplierId, Long categoryId, String code);
 
-    boolean existsBySupplierIdAndCodeAndVariantIgnoreCase(Long supplierId, String code, String variant);
+    boolean existsBySupplierIdAndCategoryIdAndCodeAndVariantIgnoreCase(
+            Long supplierId, Long categoryId, String code, String variant);
 
-    @Query("SELECT MAX(CAST(p.code AS int)) FROM Product p WHERE p.supplier.id = :supplierId")
-    Integer findMaxNumericCodeBySupplierId(@Param("supplierId") Long supplierId);
+    /** Article numbers already used by a supplier within a category. */
+    @Query("SELECT p.code FROM Product p WHERE p.supplier.id = :supplierId AND p.category.id = :categoryId")
+    List<String> findCodesBySupplierIdAndCategoryId(@Param("supplierId") Long supplierId,
+                                                    @Param("categoryId") Long categoryId);
 
     @Query("""
         SELECT p FROM Product p
@@ -47,11 +50,12 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         SELECT p FROM Product p
         JOIN FETCH p.supplier
         JOIN FETCH p.category
-        WHERE p.supplier.id = :supplierId AND p.code = :code
+        WHERE p.supplier.id = :supplierId AND p.category.id = :categoryId AND p.code = :code
         ORDER BY p.variant
     """)
-    List<Product> findAllBySupplierIdAndCode(
+    List<Product> findAllBySupplierIdAndCategoryIdAndCode(
             @Param("supplierId") Long supplierId,
+            @Param("categoryId") Long categoryId,
             @Param("code") String code
     );
 
@@ -59,10 +63,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         SELECT p FROM Product p
         JOIN FETCH p.supplier
         JOIN FETCH p.category
-        WHERE p.supplier.id = :supplierId AND p.code = :code AND p.id IN :ids
+        WHERE p.supplier.id = :supplierId AND p.category.id = :categoryId AND p.code = :code AND p.id IN :ids
     """)
-    List<Product> findAllBySupplierIdAndCodeAndIdIn(
+    List<Product> findAllBySupplierIdAndCategoryIdAndCodeAndIdIn(
             @Param("supplierId") Long supplierId,
+            @Param("categoryId") Long categoryId,
             @Param("code") String code,
             @Param("ids") List<Long> ids
     );

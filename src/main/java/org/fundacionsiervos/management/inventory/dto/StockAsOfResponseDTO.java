@@ -21,6 +21,8 @@ public record StockAsOfResponseDTO(
     public record ProductStock(
             Long productId,
             String code,
+            String fullCode,
+            String categoryCode,
             String name,
             String variant,
             AcquisitionType acquisitionType,

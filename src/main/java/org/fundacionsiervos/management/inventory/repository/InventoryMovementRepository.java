@@ -43,7 +43,7 @@ public interface InventoryMovementRepository extends JpaRepository<InventoryMove
      * rewrite history; a product with movements under two modalities appears once per modality.
      */
     @Query("""
-        SELECT p.id AS productId, p.code AS code, p.name AS name, p.variant AS variant,
+        SELECT p.id AS productId, p.code AS code, c.code AS categoryCode, p.name AS name, p.variant AS variant,
                COALESCE(m.acquisitionType, p.acquisitionType) AS acquisitionType,
                s.id AS supplierId, s.code AS supplierCode, s.name AS supplierName,
                COALESCE(SUM(CASE WHEN m.direction = org.fundacionsiervos.management.inventory.entity.MovementDirection.IN
@@ -66,6 +66,7 @@ public interface InventoryMovementRepository extends JpaRepository<InventoryMove
     interface StockAsOfRow {
         Long getProductId();
         String getCode();
+        String getCategoryCode();
         String getName();
         String getVariant();
         AcquisitionType getAcquisitionType();

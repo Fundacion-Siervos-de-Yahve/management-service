@@ -81,15 +81,9 @@ public class SupplierService {
     private String generateSupplierCode(SupplierRequestDTO supplierRequest) {
         return codeGenerator.generate(
                 supplierRequest.hasCode() ? supplierRequest.code() : null,
-                getNextCode(),
-                supplierRepository::existsByCode,
+                codeGenerator.usedNumbers(supplierRepository.findAllCodes(), supplierCodeFormatter),
                 supplierCodeFormatter
         );
-    }
-
-    private int getNextCode() {
-        Integer maxNumericCode = supplierRepository.findMaxNumericCode();
-        return maxNumericCode == null ? 1 : maxNumericCode + 1;
     }
 
 }

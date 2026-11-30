@@ -14,7 +14,7 @@ class ErrorHandlingIT extends AbstractIntegrationTest {
     void invalidCodeInPathIs400() throws Exception {
         var l = link(saveSupplier("PR01"), saveCategory("01"));
         mockMvc.perform(post("/products/variants").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"supplierId\":" + l.supplier().getId() + ",\"productCode\":\"abc\",\"variant\":\"Roja\"}"))
+                        .content("{\"supplierId\":" + l.supplier().getId() + ",\"categoryId\":" + l.category().getId() + ",\"productCode\":\"abc\",\"variant\":\"Roja\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").isNotEmpty());
     }

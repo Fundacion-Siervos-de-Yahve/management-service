@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.inventory.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.fundacionsiervos.management.common.code.ProductCodes;
 import org.fundacionsiervos.management.inventory.dto.KardexEntryDTO;
 import org.fundacionsiervos.management.inventory.dto.KardexEntryDTO.LotConsumptionDTO;
 import org.fundacionsiervos.management.inventory.dto.KardexResponseDTO;
@@ -35,7 +36,7 @@ public class KardexService {
     /** Read-only history ordered by date then id, with PEPS costs and the running balance after each movement. */
     @Transactional(readOnly = true)
     public KardexResponseDTO getKardex(Long productId) {
-        Product product = productRepository.findById(productId)
+        Product product = productRepository.findByIdWithDetails(productId)
                 .orElseThrow(() -> new ProductNotFoundException(productId));
         log.debug("Building kardex: productId={}", productId);
         List<InventoryMovement> movements = movementRepository.findAllByProductIdOrderByMovementDateAscIdAsc(productId);
@@ -58,7 +59,9 @@ public class KardexService {
                     m.getRelatedMovement() == null ? null : m.getRelatedMovement().getId(),
                     balance, money(balanceValue)));
         }
-        return new KardexResponseDTO(product.getId(), product.getCode(), product.getName(),
+        return new KardexResponseDTO(product.getId(), product.getCode(),
+                ProductCodes.fullCode(product.getSupplier().getCode(), product.getCategory().getCode(), product.getCode()),
+                product.getName(),
                 product.getVariant(), entries, balance, money(balanceValue));
     }
 

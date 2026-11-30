@@ -45,7 +45,7 @@ class SupplierServiceTest {
         // Arrange
         SupplierRequestDTO request = new SupplierRequestDTO(null, "Supplier Alpha");
 
-        when(supplierRepository.findMaxNumericCode()).thenReturn(4);
+        when(supplierRepository.findAllCodes()).thenReturn(List.of("PR01", "PR02", "PR03", "PR04"));
 
         when(supplierRepository.save(any(Supplier.class))).thenAnswer(invocation -> {
             Supplier supplierToSave = invocation.getArgument(0);
@@ -68,8 +68,7 @@ class SupplierServiceTest {
         // Arrange
         SupplierRequestDTO request = new SupplierRequestDTO("PR10", "Supplier Beta");
 
-        when(supplierRepository.findMaxNumericCode()).thenReturn(4);
-        when(supplierRepository.existsByCode("PR10")).thenReturn(false);
+        when(supplierRepository.findAllCodes()).thenReturn(List.of("PR01", "PR02", "PR03", "PR04"));
         when(supplierRepository.save(any(Supplier.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -87,8 +86,7 @@ class SupplierServiceTest {
         // Arrange
         SupplierRequestDTO request = new SupplierRequestDTO("PR10", "Supplier Gamma");
 
-        when(supplierRepository.findMaxNumericCode()).thenReturn(4);
-        when(supplierRepository.existsByCode("PR10")).thenReturn(true);
+        when(supplierRepository.findAllCodes()).thenReturn(List.of("PR01", "PR02", "PR03", "PR04", "PR10"));
         when(supplierRepository.save(any(Supplier.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -107,7 +105,7 @@ class SupplierServiceTest {
         // Arrange
         SupplierRequestDTO request = new SupplierRequestDTO(null, "First Supplier");
 
-        when(supplierRepository.findMaxNumericCode()).thenReturn(null);
+        when(supplierRepository.findAllCodes()).thenReturn(List.of());
         when(supplierRepository.save(any(Supplier.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 

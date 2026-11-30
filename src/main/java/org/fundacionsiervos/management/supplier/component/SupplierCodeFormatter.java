@@ -6,10 +6,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.common.code.CodeFormatter;
 import org.springframework.stereotype.Component;
 
+import static org.fundacionsiervos.management.common.GlobalConstants.SUPPLIER_CODE_PREFIX;
+
 @Slf4j
 @Component
 public class SupplierCodeFormatter implements CodeFormatter {
-    private static final String PREFIX = "PR";
+    private static final String PREFIX = SUPPLIER_CODE_PREFIX;
     private static final int MIN_DIGITS = 2;
     private static final String FORMAT_RULE = PREFIX + "%0" + MIN_DIGITS + "d";
 

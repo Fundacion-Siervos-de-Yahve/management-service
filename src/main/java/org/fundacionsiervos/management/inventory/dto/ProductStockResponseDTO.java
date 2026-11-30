@@ -7,6 +7,9 @@ import java.util.Map;
 public record ProductStockResponseDTO(
         Long productId,
         String code,
+        String fullCode,
+        Long categoryId,
+        String categoryCode,
         String name,
         String variant,
         Long supplierId,
