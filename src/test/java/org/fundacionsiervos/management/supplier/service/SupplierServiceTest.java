@@ -129,7 +129,7 @@ class SupplierServiceTest {
         ReflectionTestUtils.setField(s2, "id", 2L);
 
         List<Supplier> mockSuppliers = List.of(s1, s2);
-        when(supplierRepository.findAll()).thenReturn(mockSuppliers);
+        when(supplierRepository.findAllOrderedByCode()).thenReturn(mockSuppliers);
 
         // Act
         List<SupplierResponseDTO> result = supplierService.getAllSuppliers();

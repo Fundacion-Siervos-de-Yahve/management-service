@@ -3,6 +3,12 @@ server:
   servlet:
     context-path: /v1/management
 
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+  level:
+    org.fundacionsiervos: ${APP_LOG_LEVEL:DEBUG}
+
 spring:
   application:
     name: management-service

@@ -20,9 +20,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("""
         SELECT p FROM Product p
-        JOIN FETCH p.supplier
-        JOIN FETCH p.category
-        ORDER BY p.id DESC
+        JOIN FETCH p.supplier s
+        JOIN FETCH p.category c
+        ORDER BY s.code, c.code, LENGTH(p.code), p.code, p.variant
     """)
     List<Product> findAllWithDetails();
 
@@ -36,10 +36,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("""
         SELECT p FROM Product p
-        JOIN FETCH p.supplier
-        JOIN FETCH p.category
+        JOIN FETCH p.supplier s
+        JOIN FETCH p.category c
         WHERE p.supplier.id = :supplierId
-        ORDER BY p.code ASC
+        ORDER BY c.code, LENGTH(p.code), p.code, p.variant
     """)
     List<Product> findAllBySupplierIdWithDetails(@Param("supplierId") Long supplierId);
 
@@ -48,6 +48,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         JOIN FETCH p.supplier
         JOIN FETCH p.category
         WHERE p.supplier.id = :supplierId AND p.code = :code
+        ORDER BY p.variant
     """)
     List<Product> findAllBySupplierIdAndCode(
             @Param("supplierId") Long supplierId,
@@ -73,10 +74,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("""
         SELECT p FROM Product p
         JOIN FETCH p.supplier s
-        JOIN FETCH p.category
+        JOIN FETCH p.category c
         WHERE (:supplierId IS NULL OR s.id = :supplierId)
           AND p.name LIKE :pattern ESCAPE '!'
-        ORDER BY p.name, s.code, p.code, p.variant
+        ORDER BY p.name, s.code, c.code, LENGTH(p.code), p.code, p.variant
     """)
     List<Product> searchByName(@Param("supplierId") Long supplierId, @Param("pattern") String pattern);
 }

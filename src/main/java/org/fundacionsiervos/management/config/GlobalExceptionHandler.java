@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.config;
 
+import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExistsException;
 import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
 import org.fundacionsiervos.management.common.exception.InvalidCodeException;
@@ -10,9 +11,13 @@ import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsExc
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
 import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
+import org.slf4j.MDC;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponse;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,14 +26,18 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.HashMap;
 import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final String UNEXPECTED_ERROR_MESSAGE = "Ocurrió un error inesperado. Intente de nuevo";
+    private static final String INVALID_REQUEST_MESSAGE = "La solicitud no es válida";
     private static final String DATA_INTEGRITY_MESSAGE =
             "La operación viola una restricción de unicidad o integridad de los datos";
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidationExceptions(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
+        log.warn("Validation failed: {}", ex.getBindingResult().getErrorCount() + " error(s)");
 
         ex.getBindingResult().getAllErrors().forEach((error) -> {
             String fieldName = error instanceof FieldError fe ? fe.getField() : error.getObjectName();
@@ -86,6 +95,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        log.error("Data integrity violation", ex);
         return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(DATA_INTEGRITY_MESSAGE));
     }
 
@@ -94,7 +104,27 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(ex.getMessage()));
     }
 
+    @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
+    public ResponseEntity<Map<String, String>> handleUnreadableRequest(Exception ex) {
+        log.warn("Unreadable request: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", INVALID_REQUEST_MESSAGE));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, String>> handleUnexpected(Exception ex) {
+        if (ex instanceof ErrorResponse framework) {
+            // Spring's own client errors (malformed JSON, missing parameter, wrong method...) keep their status
+            log.warn("Request rejected by the framework: {}", ex.getMessage());
+            return ResponseEntity.status(framework.getStatusCode()).body(Map.of("message", INVALID_REQUEST_MESSAGE));
+        }
+        log.error("Unexpected error", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                "message", UNEXPECTED_ERROR_MESSAGE,
+                "requestId", String.valueOf(MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY))));
+    }
+
     private Map<String, String> buildResponse(String message) {
+        log.warn("Request rejected: {}", message);
         return Map.of("message", message);
     }
 }

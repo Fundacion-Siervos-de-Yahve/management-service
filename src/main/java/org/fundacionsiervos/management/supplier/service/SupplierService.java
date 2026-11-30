@@ -42,16 +42,16 @@ public class SupplierService {
 
     @Transactional(readOnly = true)
     public List<SupplierResponseDTO> getAllSuppliers() {
-        log.info("Fetching all suppliers");
+        log.debug("Fetching all suppliers");
 
-        return supplierRepository.findAll()
+        return supplierRepository.findAllOrderedByCode()
                 .stream()
                 .map(SupplierResponseDTO::of)
                 .toList();
     }
 
     public Supplier getSupplier(Long id) {
-        log.info("Fetching supplier by id");
+        log.debug("Fetching supplier by id={}", id);
 
         return supplierRepository.findById(id)
                 .orElseThrow(() -> new SupplierNotFoundException(id));
@@ -73,6 +73,7 @@ public class SupplierService {
         }
 
         supplier.setName(supplierRequestDTO.name());
+        log.info("Supplier updated: id={}, code={}", id, supplier.getCode());
 
         return SupplierResponseDTO.of(supplier);
     }

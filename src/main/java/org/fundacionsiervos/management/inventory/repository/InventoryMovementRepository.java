@@ -50,13 +50,14 @@ public interface InventoryMovementRepository extends JpaRepository<InventoryMove
                                  THEN m.quantity ELSE -m.quantity END), 0) AS quantity
         FROM Product p
         JOIN p.supplier s
+        JOIN p.category c
         LEFT JOIN InventoryMovement m ON m.product = p AND m.movementDate <= :asOf
         WHERE (:supplierId IS NULL OR s.id = :supplierId)
           AND (:acquisitionType IS NULL OR m.acquisitionType = :acquisitionType
                OR (m.id IS NULL AND p.acquisitionType = :acquisitionType))
         GROUP BY p.id, p.code, p.name, p.variant, COALESCE(m.acquisitionType, p.acquisitionType),
-                 s.id, s.code, s.name
-        ORDER BY s.code, p.code, p.variant
+                 s.id, s.code, s.name, c.code
+        ORDER BY s.code, c.code, LENGTH(p.code), p.code, p.variant
     """)
     List<StockAsOfRow> findStockAsOf(@Param("asOf") LocalDate asOf,
                                      @Param("supplierId") Long supplierId,
@@ -79,10 +80,11 @@ public interface InventoryMovementRepository extends JpaRepository<InventoryMove
         SELECT m FROM InventoryMovement m
         JOIN FETCH m.product p
         JOIN FETCH p.supplier s
+        JOIN FETCH p.category c
         WHERE m.movementDate <= :asOf
           AND (:supplierId IS NULL OR s.id = :supplierId)
           AND (:acquisitionType IS NULL OR m.acquisitionType = :acquisitionType)
-        ORDER BY p.id, m.movementDate, m.id
+        ORDER BY s.code, c.code, LENGTH(p.code), p.code, p.variant, p.id, m.movementDate, m.id
     """)
     List<InventoryMovement> findForValuation(@Param("asOf") LocalDate asOf,
                                              @Param("supplierId") Long supplierId,

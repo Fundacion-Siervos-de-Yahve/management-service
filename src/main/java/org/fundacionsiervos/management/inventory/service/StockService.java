@@ -1,6 +1,7 @@
 package org.fundacionsiervos.management.inventory.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.inventory.repository.InventoryMovementRepository;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class StockService {

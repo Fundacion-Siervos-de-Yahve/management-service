@@ -1,6 +1,7 @@
 package org.fundacionsiervos.management.inventory.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.category.component.CategoryCodeFormatter;
 import org.fundacionsiervos.management.inventory.dto.ProductStockResponseDTO;
 import org.fundacionsiervos.management.product.entity.Product;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class StockQueryService {
@@ -21,6 +23,7 @@ public class StockQueryService {
 
     @Transactional(readOnly = true)
     public ProductStockResponseDTO getByProductId(Long id) {
+        log.debug("Querying stock of productId={}", id);
         Product product = productRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
         return toDto(product);
