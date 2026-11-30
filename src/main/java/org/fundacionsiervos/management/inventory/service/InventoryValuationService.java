@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.inventory.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.fundacionsiervos.management.common.code.ProductCodes;
 import org.fundacionsiervos.management.inventory.dto.ValuationResponseDTO;
 import org.fundacionsiervos.management.inventory.dto.ValuationResponseDTO.ModalityTotal;
 import org.fundacionsiervos.management.inventory.dto.ValuationResponseDTO.ProductValuation;
@@ -49,7 +50,9 @@ public class InventoryValuationService {
             Product p = key.product();
             BigDecimal value = result.remainingValue().setScale(MONEY_SCALE, RoundingMode.HALF_UP);
             rowsBySupplier.computeIfAbsent(p.getSupplier().getId(), id -> new ArrayList<>())
-                    .add(new ProductValuation(p.getId(), p.getCode(), p.getName(), p.getVariant(),
+                    .add(new ProductValuation(p.getId(), p.getCode(),
+                            ProductCodes.fullCode(p.getSupplier().getCode(), p.getCategory().getCode(), p.getCode()),
+                            p.getCategory().getCode(), p.getName(), p.getVariant(),
                             key.modality(), result.remainingQuantity(), value));
             suppliersProduct.putIfAbsent(p.getSupplier().getId(), p);
             modalityQuantity.computeIfAbsent(key.modality(), k -> new long[1])[0] += result.remainingQuantity();

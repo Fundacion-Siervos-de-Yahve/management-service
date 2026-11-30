@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.inventory.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.fundacionsiervos.management.common.code.ProductCodes;
 import org.fundacionsiervos.management.inventory.dto.StockAsOfResponseDTO;
 import org.fundacionsiervos.management.inventory.dto.StockAsOfResponseDTO.ProductStock;
 import org.fundacionsiervos.management.inventory.dto.StockAsOfResponseDTO.SupplierStock;
@@ -34,7 +35,8 @@ public class StockAsOfService {
 
         List<SupplierStock> suppliers = rowsBySupplier.values().stream().map(rows -> {
             List<ProductStock> products = rows.stream()
-                    .map(r -> new ProductStock(r.getProductId(), r.getCode(), r.getName(), r.getVariant(),
+                    .map(r -> new ProductStock(r.getProductId(), r.getCode(),
+                            ProductCodes.fullCode(r.getSupplierCode(), r.getCategoryCode(), r.getCode()), r.getCategoryCode(), r.getName(), r.getVariant(),
                             r.getAcquisitionType(), r.getQuantity()))
                     .toList();
             StockAsOfRow first = rows.getFirst();

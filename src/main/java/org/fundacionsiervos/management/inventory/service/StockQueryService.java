@@ -3,6 +3,7 @@ package org.fundacionsiervos.management.inventory.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.category.component.CategoryCodeFormatter;
+import org.fundacionsiervos.management.common.code.ProductCodes;
 import org.fundacionsiervos.management.inventory.dto.ProductStockResponseDTO;
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
@@ -29,11 +30,11 @@ public class StockQueryService {
         return toDto(product);
     }
 
-    /** Stock of every variant of a product group (supplier + code). */
+    /** Stock of every variant of a product group (supplier + category + code). */
     @Transactional(readOnly = true)
-    public List<ProductStockResponseDTO> getByGroup(Long supplierId, String code) {
+    public List<ProductStockResponseDTO> getByGroup(Long supplierId, Long categoryId, String code) {
         String formatted = codeFormatter.format(codeFormatter.parseNumber(code));
-        List<Product> group = productRepository.findAllBySupplierIdAndCode(supplierId, formatted);
+        List<Product> group = productRepository.findAllBySupplierIdAndCategoryIdAndCode(supplierId, categoryId, formatted);
         if (group.isEmpty()) {
             throw new ProductNotFoundException(formatted, supplierId);
         }
@@ -45,7 +46,9 @@ public class StockQueryService {
         int quantity = stockService.getStock(p.getId(), null);
         @SuppressWarnings("unchecked")
         var byType = (Map<org.fundacionsiervos.management.product.entity.AcquisitionType, Integer>) breakdown;
-        return new ProductStockResponseDTO(p.getId(), p.getCode(), p.getName(), p.getVariant(),
+        return new ProductStockResponseDTO(p.getId(), p.getCode(),
+                ProductCodes.fullCode(p.getSupplier().getCode(), p.getCategory().getCode(), p.getCode()),
+                p.getCategory().getId(), p.getCategory().getCode(), p.getName(), p.getVariant(),
                 p.getSupplier().getId(), p.getSupplier().getCode(), p.getAcquisitionType(),
                 quantity, byType, !byType.isEmpty());
     }

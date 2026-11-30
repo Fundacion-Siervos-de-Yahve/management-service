@@ -51,12 +51,13 @@ public class SupplierController {
         return ResponseEntity.ok().body(supplierService.updateSupplier(supplierId, supplierRequest));
     }
 
-    @PutMapping("/{supplierId}/products/{productCode}")
+    @PutMapping("/{supplierId}/categories/{categoryId}/products/{productCode}")
     public ResponseEntity<List<ProductResponseDTO>> updateProductGroup(
             @PathVariable Long supplierId,
+            @PathVariable Long categoryId,
             @PathVariable String productCode,
             @Valid @RequestBody UpdateProductRequestDTO request) {
-        List<ProductResponseDTO> updatedProducts = productService.updateProductGroup(supplierId, productCode, request);
+        List<ProductResponseDTO> updatedProducts = productService.updateProductGroup(supplierId, categoryId, productCode, request);
         return ResponseEntity.ok(updatedProducts);
     }
 }

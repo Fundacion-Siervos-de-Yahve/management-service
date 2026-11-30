@@ -1,124 +1,66 @@
 package org.fundacionsiervos.management.common.code;
 
-import org.junit.jupiter.api.BeforeEach;
+import org.fundacionsiervos.management.category.component.CategoryCodeFormatter;
+import org.fundacionsiervos.management.supplier.component.SupplierCodeFormatter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import java.util.function.Predicate;
+
+import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@ExtendWith(MockitoExtension.class)
 class CodeGeneratorTest {
+    private final CodeGenerator generator = new CodeGenerator();
+    private final SupplierCodeFormatter supplierFormatter = new SupplierCodeFormatter();
+    private final CategoryCodeFormatter categoryFormatter = new CategoryCodeFormatter();
 
-    private CodeGenerator codeGenerator;
-
-    @Mock
-    private CodeFormatter codeFormatter;
-
-    @Mock
-    private Predicate<String> codeExists;
-
-    @BeforeEach
-    void setUp() {
-        codeGenerator = new CodeGenerator();
+    @Test
+    @DisplayName("without a requested code, the first free number is used")
+    void firstFreeNumber() {
+        assertEquals("PR01", generator.generate(null, Set.of(), supplierFormatter));
+        assertEquals("PR04", generator.generate(null, Set.of(1, 2, 3), supplierFormatter));
     }
 
     @Test
-    @DisplayName("Should use next available number when requested code is null")
-    void shouldFormatNextAvailableNumberWhenRequestedCodeIsNull() {
-        // Arrange
-        String requestedCode = null;
-        int nextAvailableNumber = 5;
-
-        when(codeFormatter.format(5)).thenReturn("PR05");
-
-        // Act
-        String result = codeGenerator.generate(requestedCode, nextAvailableNumber, codeExists, codeFormatter);
-
-        // Assert
-        assertEquals("PR05", result);
-        verifyNoInteractions(codeExists);
-        verify(codeFormatter).format(5);
+    @DisplayName("gaps are reused: with 01, 03 and 05 the next one is 02")
+    void reusesGaps() {
+        assertEquals("02", generator.generate(null, Set.of(1, 3, 5), categoryFormatter));
     }
 
     @Test
-    @DisplayName("Should accept requested code number when it is greater than next available and does not exist")
-    void shouldAcceptRequestedCodeWhenGreaterAndNotExists() {
-        // Arrange
-        String requestedCode = "PR10";
-        int nextAvailableNumber = 5;
-
-        when(codeFormatter.extractNumericPart("PR10")).thenReturn(10);
-        when(codeExists.test("PR10")).thenReturn(false);
-        when(codeFormatter.format(10)).thenReturn("PR10");
-
-        // Act
-        String result = codeGenerator.generate(requestedCode, nextAvailableNumber, codeExists, codeFormatter);
-
-        // Assert
-        assertEquals("PR10", result);
-        verify(codeFormatter).extractNumericPart("PR10");
-        verify(codeExists).test("PR10");
-        verify(codeFormatter).format(10);
+    @DisplayName("a requested number that is free is respected, in a gap or above the maximum")
+    void respectsFreeRequestedNumber() {
+        assertEquals("PR04", generator.generate("PR04", Set.of(1, 3, 5), supplierFormatter));
+        assertEquals("PR09", generator.generate("PR09", Set.of(1, 3, 5), supplierFormatter));
     }
 
     @Test
-    @DisplayName("Should accept requested code number when it is exactly equal to next available and does not exist")
-    void shouldAcceptRequestedCodeWhenEqualToNextAvailableAndNotExists() {
-        // Arrange
-        String requestedCode = "PR05";
-        int nextAvailableNumber = 5;
-
-        when(codeFormatter.extractNumericPart("PR05")).thenReturn(5);
-        when(codeExists.test("PR05")).thenReturn(false);
-        when(codeFormatter.format(5)).thenReturn("PR05");
-
-        // Act
-        String result = codeGenerator.generate(requestedCode, nextAvailableNumber, codeExists, codeFormatter);
-
-        // Assert
-        assertEquals("PR05", result);
+    @DisplayName("a requested number that already exists is replaced by the first free one")
+    void replacesUsedRequestedNumber() {
+        assertEquals("PR02", generator.generate("PR05", Set.of(1, 3, 5), supplierFormatter));
     }
 
     @Test
-    @DisplayName("Should fallback to next available number when requested code number already exists in DB")
-    void shouldFallbackToNextAvailableWhenRequestedCodeExists() {
-        // Arrange
-        String requestedCode = "PR10";
-        int nextAvailableNumber = 5;
-
-        when(codeFormatter.extractNumericPart("PR10")).thenReturn(10);
-        when(codeExists.test("PR10")).thenReturn(true);
-        when(codeFormatter.format(5)).thenReturn("PR05");
-
-        // Act
-        String result = codeGenerator.generate(requestedCode, nextAvailableNumber, codeExists, codeFormatter);
-
-        // Assert
-        assertEquals("PR05", result);
-        verify(codeFormatter).format(5); // Asegura que formateó el consecutivo, ignorando el 10
+    @DisplayName("a requested number below the first valid one is replaced")
+    void replacesZero() {
+        assertEquals("PR01", generator.generate("PR00", Set.of(), supplierFormatter));
     }
 
     @Test
-    @DisplayName("Should fallback to next available number when requested code number is lower than next available")
-    void shouldFallbackToNextAvailableWhenRequestedCodeNumberIsLower() {
-        // Arrange
-        String requestedCode = "PR02";
-        int nextAvailableNumber = 5;
+    @DisplayName("numbers of three or more digits keep growing")
+    void growsPastTwoDigits() {
+        Set<Integer> used = new java.util.HashSet<>();
+        for (int i = 1; i <= 99; i++) used.add(i);
+        assertEquals("100", generator.generate(null, used, categoryFormatter));
+    }
 
-        when(codeFormatter.extractNumericPart("PR02")).thenReturn(2);
-        when(codeExists.test("PR02")).thenReturn(false);
-        when(codeFormatter.format(5)).thenReturn("PR05");
-
-        // Act
-        String result = codeGenerator.generate(requestedCode, nextAvailableNumber, codeExists, codeFormatter);
-
-        // Assert
-        assertEquals("PR05", result);
-        verify(codeFormatter).format(5);
+    @Test
+    @DisplayName("codes outside the format are ignored when collecting used numbers")
+    void ignoresMalformedCodes() {
+        Set<Integer> used = generator.usedNumbers(List.of("PR01", "XX9", "PR", "PR03"), supplierFormatter);
+        assertEquals(Set.of(1, 3), used);
+        assertTrue(generator.usedNumbers(List.of(), supplierFormatter).isEmpty());
     }
 }

@@ -12,6 +12,9 @@ public record CreateVariantRequestDTO(
         @NotNull(message = "El proveedor es obligatorio")
         Long supplierId,
 
+        @NotNull(message = "La categoría es obligatoria")
+        Long categoryId,
+
         @NotBlank(message = "El código del producto padre es obligatorio")
         String productCode,
 

@@ -16,10 +16,6 @@ public interface SupplierRepository extends JpaRepository <Supplier, Long> {
     @Query("SELECT s FROM Supplier s ORDER BY LENGTH(s.code), s.code")
     List<Supplier> findAllOrderedByCode();
 
-    @Query(value = """
-        SELECT MAX(CAST(SUBSTRING(code, 3) AS UNSIGNED))
-        FROM suppliers
-        WHERE code REGEXP '^PR[0-9]+$'
-        """, nativeQuery = true)
-    Integer findMaxNumericCode();
+    @Query("SELECT s.code FROM Supplier s")
+    List<String> findAllCodes();
 }

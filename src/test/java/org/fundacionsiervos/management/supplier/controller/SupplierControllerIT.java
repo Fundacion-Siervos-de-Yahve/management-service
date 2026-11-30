@@ -35,17 +35,19 @@ class SupplierControllerIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("201 and the code continues the sequence")
+        @DisplayName("201 and the code continues the sequence, reusing gaps")
         void sequence() throws Exception {
-            saveSupplier("PR07");
+            saveSupplier("PR01");
+            saveSupplier("PR02");
+            saveSupplier("PR04");
 
             mockMvc.perform(post("/suppliers").contentType(JSON).content("{\"name\":\"Otro\"}"))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.code").value("PR08"));
+                    .andExpect(jsonPath("$.code").value("PR03"));
         }
 
         @Test
-        @DisplayName("201 keeps a requested code when it is free and not lower than the next one")
+        @DisplayName("201 keeps a requested code when it is free")
         void requestedCode() throws Exception {
             mockMvc.perform(post("/suppliers").contentType(JSON).content("{\"code\":\"PR05\",\"name\":\"Cinco\"}"))
                     .andExpect(status().isCreated())
@@ -55,11 +57,12 @@ class SupplierControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("201 with a warning when the requested code is replaced")
         void warningWhenReplaced() throws Exception {
+            saveSupplier("PR01");
             saveSupplier("PR05");
 
             mockMvc.perform(post("/suppliers").contentType(JSON).content("{\"code\":\"PR05\",\"name\":\"Dup\"}"))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.code").value("PR06"))
+                    .andExpect(jsonPath("$.code").value("PR02"))
                     .andExpect(jsonPath("$.warning").isNotEmpty());
         }
 
@@ -201,7 +204,7 @@ class SupplierControllerIT extends AbstractIntegrationTest {
     }
 
     @Nested
-    @DisplayName("PUT /suppliers/{id}/products/{code}")
+    @DisplayName("PUT /suppliers/{id}/categories/{categoryId}/products/{code}")
     class UpdateGroup {
 
         @Test
@@ -214,7 +217,7 @@ class SupplierControllerIT extends AbstractIntegrationTest {
             saveProduct(sc, "01", "Azul");
             Long supplierId = sc.getSupplier().getId();
 
-            mockMvc.perform(put("/suppliers/{id}/products/{code}", supplierId, "1").contentType(JSON)
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}", supplierId, c.getId(), "1").contentType(JSON)
                             .content("{\"name\":\"Bandera Grande\",\"acquisitionType\":\"GYE_CONSIGNACION\",\"categoryId\":"
                                     + newCategory.getId() + "}"))
                     .andExpect(status().isOk())
@@ -222,7 +225,43 @@ class SupplierControllerIT extends AbstractIntegrationTest {
                     .andExpect(jsonPath("$[*].name", everyItem(is("Bandera Grande"))))
                     .andExpect(jsonPath("$[*].acquisitionType", everyItem(is("GYE_CONSIGNACION"))))
                     .andExpect(jsonPath("$[*].category.code", everyItem(is("02"))))
-                    .andExpect(jsonPath("$[*].variant", containsInAnyOrder("Roja", "Azul")));
+                    .andExpect(jsonPath("$[*].variant", containsInAnyOrder("Roja", "Azul")))
+                    .andExpect(jsonPath("$[*].code", everyItem(is("01"))))
+                    .andExpect(jsonPath("$[*].fullCode", everyItem(is("010201"))))
+                    .andExpect(jsonPath("$[0].warning").isNotEmpty());
+        }
+
+        @Test
+        @DisplayName("200 a category change takes the first free number of the new category")
+        void categoryChangeTakesFirstFreeNumber() throws Exception {
+            Category c = saveCategory("01");
+            Category target = saveCategory("02");
+            Link source = link(saveSupplier("PR01"), c);
+            Link destination = link(source.supplier(), target);
+            saveProduct(source, "05", null);
+            saveProduct(destination, "01", null);
+            saveProduct(destination, "02", null);
+
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}",
+                            source.supplier().getId(), c.getId(), "05").contentType(JSON)
+                            .content("{\"name\":\"Bandera\",\"acquisitionType\":\"GYE_COMPRADA\",\"categoryId\":" + target.getId() + "}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].code").value("03"))
+                    .andExpect(jsonPath("$[0].fullCode").value("010203"));
+        }
+
+        @Test
+        @DisplayName("404 when the group exists in another category")
+        void groupInAnotherCategoryIs404() throws Exception {
+            Category c = saveCategory("01");
+            Category other = saveCategory("02");
+            Link sc = link(saveSupplier("PR01"), c);
+            saveProduct(sc, "01", null);
+
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}",
+                            sc.supplier().getId(), other.getId(), "01").contentType(JSON)
+                            .content("{\"name\":\"X\",\"acquisitionType\":\"GYE_COMPRADA\",\"categoryId\":" + other.getId() + "}"))
+                    .andExpect(status().isNotFound());
         }
 
         @Test
@@ -232,7 +271,7 @@ class SupplierControllerIT extends AbstractIntegrationTest {
             Link sc = link(saveSupplier("PR01"), c);
             saveProduct(sc, "01", null);
 
-            mockMvc.perform(put("/suppliers/{id}/products/{code}", sc.getSupplier().getId(), "01").contentType(JSON)
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}", sc.getSupplier().getId(), c.getId(), "01").contentType(JSON)
                             .content("{\"quitoCode\":\"Q-77\",\"name\":\"Bandera\",\"categoryId\":" + c.getId() + "}"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[0].acquisitionType").value("QUITO"))
@@ -245,7 +284,7 @@ class SupplierControllerIT extends AbstractIntegrationTest {
             Category c = saveCategory("01");
             Supplier s = saveSupplier("PR01");
 
-            mockMvc.perform(put("/suppliers/{id}/products/{code}", s.getId(), "9").contentType(JSON)
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}", s.getId(), c.getId(), "9").contentType(JSON)
                             .content("{\"name\":\"X\",\"acquisitionType\":\"GYE_COMPRADA\",\"categoryId\":" + c.getId() + "}"))
                     .andExpect(status().isNotFound());
         }
@@ -258,7 +297,7 @@ class SupplierControllerIT extends AbstractIntegrationTest {
             saveProduct(sc, "01", null);
             saveProduct(sc, "02", null);
 
-            mockMvc.perform(put("/suppliers/{id}/products/{code}", sc.getSupplier().getId(), "1").contentType(JSON)
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}", sc.getSupplier().getId(), c.getId(), "1").contentType(JSON)
                             .content("{\"code\":\"02\",\"name\":\"X\",\"acquisitionType\":\"GYE_COMPRADA\",\"categoryId\":" + c.getId() + "}"))
                     .andExpect(status().isConflict());
         }
@@ -267,8 +306,9 @@ class SupplierControllerIT extends AbstractIntegrationTest {
         @DisplayName("400 when the body breaks validation rules")
         void invalid() throws Exception {
             Supplier s = saveSupplier("PR01");
+            Category c = saveCategory("01");
 
-            mockMvc.perform(put("/suppliers/{id}/products/{code}", s.getId(), "1").contentType(JSON)
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}", s.getId(), c.getId(), "1").contentType(JSON)
                             .content("{\"name\":\"\"}"))
                     .andExpect(status().isBadRequest());
         }
@@ -279,7 +319,7 @@ class SupplierControllerIT extends AbstractIntegrationTest {
             Category c = saveCategory("01");
             Supplier s = saveSupplier("PR01");
 
-            mockMvc.perform(put("/suppliers/{id}/products/{code}", s.getId(), "abc").contentType(JSON)
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}", s.getId(), c.getId(), "abc").contentType(JSON)
                             .content("{\"name\":\"X\",\"acquisitionType\":\"GYE_COMPRADA\",\"categoryId\":" + c.getId() + "}"))
                     .andExpect(status().isBadRequest());
         }
@@ -291,7 +331,7 @@ class SupplierControllerIT extends AbstractIntegrationTest {
             Link sc = link(saveSupplier("PR01"), c);
             saveProduct(sc, "01", null, AcquisitionType.QUITO);
 
-            mockMvc.perform(put("/suppliers/{id}/products/{code}", sc.getSupplier().getId(), "1").contentType(JSON)
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}", sc.getSupplier().getId(), c.getId(), "1").contentType(JSON)
                             .content("{\"quitoCode\":\"Q-100\",\"name\":\"Bandera\",\"categoryId\":" + c.getId() + "}"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[0].acquisitionType").value("QUITO"));

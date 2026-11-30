@@ -14,8 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-import static org.fundacionsiervos.management.common.GlobalConstants.DEFAULT_CATEGORY_CODE;
-
 @Slf4j
 @Service
 public class CategoryService {
@@ -77,15 +75,8 @@ public class CategoryService {
     private String generateCategoryCode(CategoryRequestDTO categoryRequest) {
         return codeGenerator.generate(
                 categoryRequest.hasCode() ? categoryRequest.code() : null,
-                getNextCode(),
-                categoryRepository::existsByCode,
+                codeGenerator.usedNumbers(categoryRepository.findAllCodes(), categoryCodeFormatter),
                 categoryCodeFormatter
         );
-    }
-
-    private int getNextCode() {
-        Integer maxNumericCode = categoryRepository.findMaxNumericCodeExcluding(DEFAULT_CATEGORY_CODE);
-        int next = maxNumericCode == null ? 1 : maxNumericCode + 1;
-        return next == Integer.parseInt(DEFAULT_CATEGORY_CODE) ? next + 1 : next;
     }
 }

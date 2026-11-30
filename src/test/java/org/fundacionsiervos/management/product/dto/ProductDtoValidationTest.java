@@ -134,13 +134,13 @@ class ProductDtoValidationTest {
         @Test
         @DisplayName("valid with optional prices omitted")
         void validWithoutPrices() {
-            assertTrue(validate(new CreateVariantRequestDTO(1L, "01", "Roja", null, null)).isEmpty());
+            assertTrue(validate(new CreateVariantRequestDTO(1L, 1L, "01", "Roja", null, null)).isEmpty());
         }
 
         @Test
         @DisplayName("blank variant, missing supplier and missing code are rejected")
         void requiredFields() {
-            var violations = validate(new CreateVariantRequestDTO(null, " ", " ", null, null));
+            var violations = validate(new CreateVariantRequestDTO(null, 1L, " ", " ", null, null));
             assertTrue(violates(violations, "supplierId"));
             assertTrue(violates(violations, "productCode"));
             assertTrue(violates(violations, "variant"));
@@ -149,7 +149,7 @@ class ProductDtoValidationTest {
         @Test
         @DisplayName("negative prices are rejected")
         void negativePrices() {
-            var violations = validate(new CreateVariantRequestDTO(1L, "01", "Roja", bd("-1"), bd("-1")));
+            var violations = validate(new CreateVariantRequestDTO(1L, 1L, "01", "Roja", bd("-1"), bd("-1")));
             assertTrue(violates(violations, "costPrice"));
             assertTrue(violates(violations, "salePrice"));
         }
@@ -157,13 +157,13 @@ class ProductDtoValidationTest {
         @Test
         @DisplayName("sale lower than cost is rejected when both are sent")
         void negativeUtility() {
-            assertFalse(validate(new CreateVariantRequestDTO(1L, "01", "Roja", bd("10"), bd("5"))).isEmpty());
+            assertFalse(validate(new CreateVariantRequestDTO(1L, 1L, "01", "Roja", bd("10"), bd("5"))).isEmpty());
         }
 
         @Test
         @DisplayName("sale equal to cost is valid")
         void zeroUtility() {
-            assertTrue(validate(new CreateVariantRequestDTO(1L, "01", "Roja", bd("10"), bd("10"))).isEmpty());
+            assertTrue(validate(new CreateVariantRequestDTO(1L, 1L, "01", "Roja", bd("10"), bd("10"))).isEmpty());
         }
     }
 
@@ -174,27 +174,27 @@ class ProductDtoValidationTest {
         @Test
         @DisplayName("only cost, only sale or both are valid")
         void validCombinations() {
-            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", null, bd("5"), null)).isEmpty());
-            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", null, null, bd("5"))).isEmpty());
-            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", List.of(1L), bd("5"), bd("9"))).isEmpty());
+            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, 1L, "01", null, bd("5"), null)).isEmpty());
+            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, 1L, "01", null, null, bd("5"))).isEmpty());
+            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, 1L, "01", List.of(1L), bd("5"), bd("9"))).isEmpty());
         }
 
         @Test
         @DisplayName("zero prices are valid")
         void zeroPrices() {
-            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, "01", null, bd("0"), bd("0"))).isEmpty());
+            assertTrue(validate(new UpdateProductPricesRequestDTO(1L, 1L, "01", null, bd("0"), bd("0"))).isEmpty());
         }
 
         @Test
         @DisplayName("sending no price is rejected")
         void noPrice() {
-            assertFalse(validate(new UpdateProductPricesRequestDTO(1L, "01", null, null, null)).isEmpty());
+            assertFalse(validate(new UpdateProductPricesRequestDTO(1L, 1L, "01", null, null, null)).isEmpty());
         }
 
         @Test
         @DisplayName("negative prices are rejected")
         void negative() {
-            var violations = validate(new UpdateProductPricesRequestDTO(1L, "01", null, bd("-1"), bd("-1")));
+            var violations = validate(new UpdateProductPricesRequestDTO(1L, 1L, "01", null, bd("-1"), bd("-1")));
             assertTrue(violates(violations, "newCostPrice"));
             assertTrue(violates(violations, "newSalePrice"));
         }
@@ -202,7 +202,7 @@ class ProductDtoValidationTest {
         @Test
         @DisplayName("supplier and product code are required")
         void required() {
-            var violations = validate(new UpdateProductPricesRequestDTO(null, " ", null, bd("5"), null));
+            var violations = validate(new UpdateProductPricesRequestDTO(null, 1L, " ", null, bd("5"), null));
             assertTrue(violates(violations, "supplierId"));
             assertTrue(violates(violations, "productCode"));
         }

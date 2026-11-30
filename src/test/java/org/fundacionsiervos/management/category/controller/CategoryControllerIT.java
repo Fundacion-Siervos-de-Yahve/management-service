@@ -30,23 +30,26 @@ class CategoryControllerIT extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("201 and the code continues the sequence numerically")
+        @DisplayName("201 and the code reuses the first gap, skipping the existing 03")
         void sequence() throws Exception {
-            saveCategory("09");
+            saveCategory("01");
+            saveCategory("02");
+            saveCategory("04");
 
             mockMvc.perform(post("/categories").contentType(JSON).content("{\"name\":\"Otra\"}"))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.code").value("10"));
+                    .andExpect(jsonPath("$.code").value("05"));
         }
 
         @Test
         @DisplayName("201 with a warning when the requested code is replaced")
         void warningWhenReplaced() throws Exception {
+            saveCategory("01");
             saveCategory("05");
 
             mockMvc.perform(post("/categories").contentType(JSON).content("{\"code\":\"05\",\"name\":\"Dup\"}"))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.code").value("06"))
+                    .andExpect(jsonPath("$.code").value("02"))
                     .andExpect(jsonPath("$.warning").isNotEmpty());
         }
 

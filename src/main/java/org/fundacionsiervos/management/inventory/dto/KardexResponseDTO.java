@@ -6,6 +6,7 @@ import java.util.List;
 public record KardexResponseDTO(
         Long productId,
         String code,
+        String fullCode,
         String name,
         String variant,
         List<KardexEntryDTO> movements,

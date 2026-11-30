@@ -23,6 +23,7 @@ class ProductResponseDTOTest {
         assertEquals("Roja", dto.variant());
         assertEquals(AcquisitionType.QUITO, dto.acquisitionType());
         assertEquals("PR05", dto.supplier().code());
+        assertEquals("050307", dto.fullCode());
         assertEquals("03", dto.category().code());
         assertEquals(2L, dto.category().id());
     }
