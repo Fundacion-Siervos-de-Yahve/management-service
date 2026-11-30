@@ -54,7 +54,10 @@ public class InventoryEntryService {
 
         MovementLinesValidator.assertNoRepeatedProducts(request.lines().stream().map(l -> l.productId()).toList());
 
-        return request.lines().stream().map(line -> {
+        log.debug("Registering entry: supplierId={}, reason={}, date={}, lines={}",
+                request.supplierId(), request.reason(), request.movementDate(), request.lines().size());
+
+        List<InventoryMovementResponseDTO> created = request.lines().stream().map(line -> {
             Product product = productRepository.findByIdWithDetails(line.productId())
                     .orElseThrow(() -> new ProductNotFoundException(line.productId()));
             if (!product.getSupplier().getId().equals(request.supplierId())) {
@@ -79,5 +82,9 @@ public class InventoryEntryService {
             }
             return InventoryMovementResponseDTO.from(saved);
         }).toList();
+
+        log.info("Entry registered: supplierId={}, reason={}, date={}, lines={}, batchId={}",
+                request.supplierId(), request.reason(), request.movementDate(), created.size(), batchId);
+        return created;
     }
 }

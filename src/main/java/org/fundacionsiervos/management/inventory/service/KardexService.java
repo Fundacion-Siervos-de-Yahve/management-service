@@ -1,6 +1,7 @@
 package org.fundacionsiervos.management.inventory.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.inventory.dto.KardexEntryDTO;
 import org.fundacionsiervos.management.inventory.dto.KardexEntryDTO.LotConsumptionDTO;
 import org.fundacionsiervos.management.inventory.dto.KardexResponseDTO;
@@ -23,6 +24,7 @@ import java.util.*;
 import static org.fundacionsiervos.management.inventory.InventoryConstants.INITIAL_BALANCE;
 import static org.fundacionsiervos.management.inventory.InventoryConstants.MONEY_SCALE;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class KardexService {
@@ -35,6 +37,7 @@ public class KardexService {
     public KardexResponseDTO getKardex(Long productId) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException(productId));
+        log.debug("Building kardex: productId={}", productId);
         List<InventoryMovement> movements = movementRepository.findAllByProductIdOrderByMovementDateAscIdAsc(productId);
         Map<Long, MovementCost> costs = costByMovement(movements, product.getCurrentCostPrice());
 

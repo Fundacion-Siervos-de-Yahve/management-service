@@ -67,6 +67,28 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("500 for unexpected errors: generic message and request id, without internal details")
+    void unexpectedError() {
+        org.slf4j.MDC.put(RequestIdFilter.REQUEST_ID_MDC_KEY, "req-1");
+        try {
+            var response = handler.handleUnexpected(new IllegalStateException("secret internal detail"));
+            assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
+            assertEquals("req-1", response.getBody().get("requestId"));
+            assertFalse(response.getBody().get("message").contains("secret"));
+        } finally {
+            org.slf4j.MDC.remove(RequestIdFilter.REQUEST_ID_MDC_KEY);
+        }
+    }
+
+    @Test
+    @DisplayName("framework client errors keep their own status")
+    void frameworkErrorKeepsStatus() {
+        var response = handler.handleUnexpected(
+                new org.springframework.web.HttpRequestMethodNotSupportedException("DELETE"));
+        assertEquals(HttpStatus.METHOD_NOT_ALLOWED, response.getStatusCode());
+    }
+
+    @Test
     @DisplayName("400 for invalid codes")
     void invalidCode() {
         assertEquals(HttpStatus.BAD_REQUEST, handler.handleInvalidCodeException(

@@ -1,6 +1,7 @@
 package org.fundacionsiervos.management.inventory.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.inventory.repository.InventoryMovementRepository;
 import org.fundacionsiervos.management.inventory.valuation.PepsCalculator;
 import org.fundacionsiervos.management.inventory.valuation.PepsResult;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PepsValuationService {
@@ -24,6 +26,7 @@ public class PepsValuationService {
     public PepsResult valuate(Long productId, LocalDate asOf) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException(productId));
+        log.debug("Valuating product {} as of {}", productId, asOf);
         var movements = movementRepository.findAllByProductIdOrderByMovementDateAscIdAsc(productId).stream()
                 .filter(m -> asOf == null || !m.getMovementDate().isAfter(asOf))
                 .toList();

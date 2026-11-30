@@ -3,6 +3,7 @@ package org.fundacionsiervos.management.inventory.service;
 import static org.fundacionsiervos.management.inventory.InventoryConstants.INITIAL_BALANCE;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.inventory.dto.InventoryExitRequestDTO;
 import org.fundacionsiervos.management.inventory.dto.InventoryExitResponseDTO;
 import org.fundacionsiervos.management.inventory.dto.InventoryMovementResponseDTO;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class InventoryExitService {
@@ -47,7 +49,10 @@ public class InventoryExitService {
 
         MovementLinesValidator.assertNoRepeatedProducts(request.lines().stream().map(l -> l.productId()).toList());
 
-        return request.lines().stream().map(line -> {
+        log.debug("Registering exit: supplierId={}, reason={}, date={}, lines={}",
+                request.supplierId(), request.reason(), request.movementDate(), request.lines().size());
+
+        List<InventoryExitResponseDTO> created = request.lines().stream().map(line -> {
             Product product = productRepository.findByIdWithDetails(line.productId())
                     .orElseThrow(() -> new ProductNotFoundException(line.productId()));
             if (!product.getSupplier().getId().equals(request.supplierId())) {
@@ -78,6 +83,10 @@ public class InventoryExitService {
             return new InventoryExitResponseDTO(InventoryMovementResponseDTO.from(saved),
                     previous, stockService.getStock(product.getId(), null));
         }).toList();
+
+        log.info("Exit registered: supplierId={}, reason={}, date={}, lines={}",
+                request.supplierId(), request.reason(), request.movementDate(), created.size());
+        return created;
     }
 
     private void assertNoNegativeBalance(Long productId, LocalDate from) {
@@ -85,6 +94,7 @@ public class InventoryExitService {
         for (InventoryMovement m : movementRepository.findAllByProductIdOrderByMovementDateAscIdAsc(productId)) {
             balance += m.getDirection() == MovementDirection.IN ? m.getQuantity() : -m.getQuantity();
             if (balance < 0 && !m.getMovementDate().isBefore(from)) {
+                log.warn("Insufficient stock: productId={}, exit date={}", productId, from);
                 throw new InvalidMovementException("Existencias insuficientes: el saldo quedaría en " + balance
                         + " el " + m.getMovementDate());
             }

@@ -44,9 +44,9 @@ public class CategoryService {
 
     @Transactional(readOnly = true)
     public List<CategoryResponseDTO> getAllCategories() {
-        log.info("Fetching all categories");
+        log.debug("Fetching all categories");
 
-        return categoryRepository.findAll()
+        return categoryRepository.findAllOrderedByCode()
                 .stream()
                 .map(CategoryResponseDTO::of)
                 .toList();
@@ -69,6 +69,7 @@ public class CategoryService {
         }
 
         category.setName(categoryRequestDTO.name());
+        log.info("Category updated: id={}, code={}", id, category.getCode());
 
         return CategoryResponseDTO.of(category);
     }

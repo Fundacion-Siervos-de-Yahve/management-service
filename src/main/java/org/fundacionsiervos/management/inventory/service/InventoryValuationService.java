@@ -1,6 +1,7 @@
 package org.fundacionsiervos.management.inventory.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.inventory.dto.ValuationResponseDTO;
 import org.fundacionsiervos.management.inventory.dto.ValuationResponseDTO.ModalityTotal;
 import org.fundacionsiervos.management.inventory.dto.ValuationResponseDTO.ProductValuation;
@@ -21,6 +22,7 @@ import java.util.*;
 
 import static org.fundacionsiervos.management.inventory.InventoryConstants.MONEY_SCALE;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class InventoryValuationService {
@@ -30,6 +32,7 @@ public class InventoryValuationService {
     /** Lots of each modality are valued on their own, as the foundation keeps separate kardex per modality. */
     @Transactional(readOnly = true)
     public ValuationResponseDTO valuate(LocalDate asOf, Long supplierId, AcquisitionType acquisitionType) {
+        log.debug("Valuating inventory as of {}: supplierId={}, acquisitionType={}", asOf, supplierId, acquisitionType);
         Map<ProductModality, List<InventoryMovement>> groups = new LinkedHashMap<>();
         for (InventoryMovement m : movementRepository.findForValuation(asOf, supplierId, acquisitionType)) {
             groups.computeIfAbsent(new ProductModality(m.getProduct(), m.getAcquisitionType()),

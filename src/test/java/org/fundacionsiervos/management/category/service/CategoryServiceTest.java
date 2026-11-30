@@ -119,7 +119,7 @@ class CategoryServiceTest {
             // Arrange
             Category cat1 = new Category("01", "Electronics");
             Category cat2 = new Category("02", "Home");
-            when(categoryRepository.findAll()).thenReturn(List.of(cat1, cat2));
+            when(categoryRepository.findAllOrderedByCode()).thenReturn(List.of(cat1, cat2));
 
             // Act
             List<CategoryResponseDTO> response = categoryService.getAllCategories();

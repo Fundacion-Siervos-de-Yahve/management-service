@@ -1,6 +1,7 @@
 package org.fundacionsiervos.management.inventory.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.inventory.dto.StockAsOfResponseDTO;
 import org.fundacionsiervos.management.inventory.dto.StockAsOfResponseDTO.ProductStock;
 import org.fundacionsiervos.management.inventory.dto.StockAsOfResponseDTO.SupplierStock;
@@ -16,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class StockAsOfService {
@@ -24,6 +26,7 @@ public class StockAsOfService {
     /** Future dates are allowed: they simply return the current stock. */
     @Transactional(readOnly = true)
     public StockAsOfResponseDTO getStockAsOf(LocalDate asOf, Long supplierId, AcquisitionType acquisitionType) {
+        log.debug("Querying stock as of {}: supplierId={}, acquisitionType={}", asOf, supplierId, acquisitionType);
         Map<Long, List<StockAsOfRow>> rowsBySupplier = new LinkedHashMap<>();
         for (StockAsOfRow row : movementRepository.findStockAsOf(asOf, supplierId, acquisitionType)) {
             rowsBySupplier.computeIfAbsent(row.getSupplierId(), id -> new ArrayList<>()).add(row);

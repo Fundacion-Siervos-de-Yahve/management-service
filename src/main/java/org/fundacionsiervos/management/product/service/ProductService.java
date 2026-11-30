@@ -195,6 +195,12 @@ public class ProductService {
         String resolvedQuitoCode = request.hasQuitoCode() ? request.quitoCode().trim() : null;
         String resolvedName = request.name().trim();
 
+        if (sample.getAcquisitionType() != resolvedType || !sample.getCategory().getId().equals(finalCategory.getId())) {
+            log.info("Product group changed modality or category: supplierId={}, code={}, modality {} -> {}, categoryId {} -> {}",
+                    supplierId, currentCode, sample.getAcquisitionType(), resolvedType,
+                    sample.getCategory().getId(), finalCategory.getId());
+        }
+
         for (Product sibling : siblings) {
             sibling.setCode(finalCode);
             sibling.setQuitoCode(resolvedQuitoCode);
