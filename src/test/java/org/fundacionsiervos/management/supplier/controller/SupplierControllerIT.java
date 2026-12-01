@@ -369,5 +369,31 @@ class SupplierControllerIT extends AbstractIntegrationTest {
                             .content("{\"quitoCode\":\"Q-77\",\"name\":\"Bandera\",\"categoryId\":" + c.getId() + "}"))
                     .andExpect(status().isBadRequest());
         }
+
+        @Test
+        @DisplayName("409 renaming a group to the name of another article of the same supplier")
+        void renameToAnExistingName() throws Exception {
+            Category c = saveCategory("01");
+            Link sc = link(saveSupplier("PR21"), c);
+            jdbc.update("UPDATE products SET name = 'Cruz Procesional' WHERE id = ?", saveProduct(sc, "01", null).getId());
+            saveProduct(sc, "02", null);
+
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}", sc.getSupplier().getId(), c.getId(), "2").contentType(JSON)
+                            .content("{\"name\":\"cruz  PROCESIONAL\",\"acquisitionType\":\"GYE_COMPRADA\",\"categoryId\":" + c.getId() + "}"))
+                    .andExpect(status().isConflict());
+        }
+
+        @Test
+        @DisplayName("200 renaming keeps working for the group itself and its variants")
+        void renameKeepingOwnNameIsAllowed() throws Exception {
+            Category c = saveCategory("01");
+            Link sc = link(saveSupplier("PR21"), c);
+            saveProduct(sc, "01", "Roja");
+            saveProduct(sc, "01", "Azul");
+
+            mockMvc.perform(put("/suppliers/{id}/categories/{categoryId}/products/{code}", sc.getSupplier().getId(), c.getId(), "1").contentType(JSON)
+                            .content("{\"name\":\"BANDERA\",\"acquisitionType\":\"GYE_COMPRADA\",\"categoryId\":" + c.getId() + "}"))
+                    .andExpect(status().isOk());
+        }
     }
 }
