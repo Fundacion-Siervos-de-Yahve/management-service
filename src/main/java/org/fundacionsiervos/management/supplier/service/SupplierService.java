@@ -6,6 +6,7 @@ import org.fundacionsiervos.management.supplier.component.SupplierCodeFormatter;
 import org.fundacionsiervos.management.supplier.dto.SupplierRequestDTO;
 import org.fundacionsiervos.management.supplier.dto.SupplierResponseDTO;
 import org.fundacionsiervos.management.supplier.entity.Supplier;
+import org.fundacionsiervos.management.supplier.exception.QuitoSupplierProtectedException;
 import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
 import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
 import org.fundacionsiervos.management.supplier.repository.SupplierRepository;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+
+import static org.fundacionsiervos.management.common.GlobalConstants.QUITO_SUPPLIER_CODE;
 
 @Slf4j
 @Service
@@ -60,6 +63,11 @@ public class SupplierService {
     @Transactional
     public SupplierResponseDTO updateSupplier(Long id, SupplierRequestDTO supplierRequestDTO) {
         Supplier supplier = getSupplier(id);
+
+        if (QUITO_SUPPLIER_CODE.equals(supplier.getCode())) {
+            log.warn("Attempt to modify the fixed Quito supplier: id={}", id);
+            throw new QuitoSupplierProtectedException();
+        }
 
         if (supplierRequestDTO.hasCode()) {
             String requestedCode = supplierRequestDTO.code();

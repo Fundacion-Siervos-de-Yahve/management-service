@@ -6,6 +6,7 @@ import org.fundacionsiervos.management.product.dto.*;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.exception.IllegalProductException;
+import org.fundacionsiervos.management.product.exception.InvalidQuitoModalityException;
 import org.fundacionsiervos.management.product.exception.InvalidProductIdsException;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.fundacionsiervos.management.common.GlobalConstants.QUITO_SUPPLIER_CODE;
 import static org.fundacionsiervos.management.support.ProductTestData.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -47,6 +49,7 @@ class ProductServiceTest {
 
     private static final Long SUPPLIER_ID = 1L;
     private static final Long CATEGORY_ID = 2L;
+    private static final Long QUITO_SUPPLIER_ID = 9L;
 
     @Mock
     private ProductRepository productRepository;
@@ -69,7 +72,7 @@ class ProductServiceTest {
 
     @BeforeEach
     void setUp() {
-        supplier = supplier(SUPPLIER_ID, "PR01");
+        supplier = supplier(SUPPLIER_ID, "PR21");
         category = category(CATEGORY_ID, "03");
         when(supplierRepository.findById(SUPPLIER_ID)).thenReturn(Optional.of(supplier));
         when(categoryRepository.findById(CATEGORY_ID)).thenReturn(Optional.of(category));
@@ -147,13 +150,35 @@ class ProductServiceTest {
         }
 
         @Test
-        @DisplayName("QUITO: stores quitoCode and forces acquisition type QUITO")
+        @DisplayName("QUITO: the Quito supplier stores quitoCode and forces acquisition type QUITO")
         void quitoProduct() {
-            ProductResponseDTO response = productService.createProduct(
-                    createRequest("", " Q-100 ", null, null));
+            Supplier quito = supplier(QUITO_SUPPLIER_ID, QUITO_SUPPLIER_CODE);
+            when(supplierRepository.findById(QUITO_SUPPLIER_ID)).thenReturn(Optional.of(quito));
+
+            ProductResponseDTO response = productService.createProduct(new ProductRequestDTO("", " Q-100 ", "Bandera",
+                    null, new BigDecimal("15.00"), new BigDecimal("10.00"), null, CATEGORY_ID, QUITO_SUPPLIER_ID));
 
             assertEquals(AcquisitionType.QUITO, response.acquisitionType());
             assertEquals("Q-100", response.quitoCode());
+        }
+
+        @Test
+        @DisplayName("QUITO modality is rejected for a supplier that is not Quito")
+        void quitoCodeWithOtherSupplierIsRejected() {
+            assertThrows(InvalidQuitoModalityException.class, () -> productService.createProduct(
+                    createRequest("", "Q-100", null, null)));
+            verify(productRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("an article of the Quito supplier must carry a Quito code")
+        void quitoSupplierWithoutQuitoCodeIsRejected() {
+            Supplier quito = supplier(QUITO_SUPPLIER_ID, QUITO_SUPPLIER_CODE);
+            when(supplierRepository.findById(QUITO_SUPPLIER_ID)).thenReturn(Optional.of(quito));
+
+            assertThrows(InvalidQuitoModalityException.class, () -> productService.createProduct(new ProductRequestDTO(
+                    "", null, "Bandera", null, new BigDecimal("15.00"), new BigDecimal("10.00"),
+                    AcquisitionType.GYE_COMPRADA, CATEGORY_ID, QUITO_SUPPLIER_ID)));
         }
 
         @Test
@@ -504,19 +529,43 @@ class ProductServiceTest {
         }
 
         @Test
-        @DisplayName("a quitoCode turns the whole group into QUITO")
-        void quitoCodeMakesGroupQuito() {
-            productService.updateProductGroup(SUPPLIER_ID, CATEGORY_ID, "1",
-                    new UpdateProductRequestDTO(null, " Q-5 ", "Bandera", null, CATEGORY_ID));
-
-            for (Product p : List.of(red, blue)) {
-                assertEquals(AcquisitionType.QUITO, p.getAcquisitionType());
-                assertEquals("Q-5", p.getQuitoCode());
-            }
+        @DisplayName("a quitoCode is rejected when the supplier is not Quito")
+        void quitoCodeWithOtherSupplierIsRejected() {
+            assertThrows(InvalidQuitoModalityException.class, () -> productService.updateProductGroup(
+                    SUPPLIER_ID, CATEGORY_ID, "1",
+                    new UpdateProductRequestDTO(null, " Q-5 ", "Bandera", null, CATEGORY_ID)));
         }
 
         @Test
-        @DisplayName("backend allows changing QUITO to GYE_* (frontend restricts it)")
+        @DisplayName("a Quito supplier group keeps QUITO and takes the new Quito code")
+        void quitoGroupKeepsQuito() {
+            Supplier quito = supplier(QUITO_SUPPLIER_ID, QUITO_SUPPLIER_CODE);
+            Product a = product(21L, "01", "Roja", "15.00", "10.00", AcquisitionType.QUITO, quito, category);
+            when(productRepository.findAllBySupplierIdAndCategoryIdAndCode(QUITO_SUPPLIER_ID, CATEGORY_ID, "01"))
+                    .thenReturn(List.of(a));
+
+            productService.updateProductGroup(QUITO_SUPPLIER_ID, CATEGORY_ID, "1",
+                    new UpdateProductRequestDTO(null, " Q-5 ", "Bandera", null, CATEGORY_ID));
+
+            assertEquals(AcquisitionType.QUITO, a.getAcquisitionType());
+            assertEquals("Q-5", a.getQuitoCode());
+        }
+
+        @Test
+        @DisplayName("a Quito supplier group cannot lose its Quito code")
+        void quitoGroupWithoutQuitoCodeIsRejected() {
+            Supplier quito = supplier(QUITO_SUPPLIER_ID, QUITO_SUPPLIER_CODE);
+            Product a = product(21L, "01", "Roja", "15.00", "10.00", AcquisitionType.QUITO, quito, category);
+            when(productRepository.findAllBySupplierIdAndCategoryIdAndCode(QUITO_SUPPLIER_ID, CATEGORY_ID, "01"))
+                    .thenReturn(List.of(a));
+
+            assertThrows(InvalidQuitoModalityException.class, () -> productService.updateProductGroup(
+                    QUITO_SUPPLIER_ID, CATEGORY_ID, "1",
+                    new UpdateProductRequestDTO(null, null, "Bandera", AcquisitionType.GYE_COMPRADA, CATEGORY_ID)));
+        }
+
+        @Test
+        @DisplayName("an article of a non-Quito supplier leaves QUITO when a GYE type is sent")
         void quitoToGyeAllowed() {
             red.setAcquisitionType(AcquisitionType.QUITO);
             red.setQuitoCode("Q-1");
@@ -564,10 +613,10 @@ class ProductServiceTest {
 
             assertEquals("03", red.getCode());
             assertEquals("03", blue.getCode());
-            assertEquals("010903", result.getFirst().fullCode());
+            assertEquals("210903", result.getFirst().fullCode());
             assertNotNull(result.getFirst().warning());
-            assertTrue(result.getFirst().warning().contains("010301"));
-            assertTrue(result.getFirst().warning().contains("010903"));
+            assertTrue(result.getFirst().warning().contains("210301"));
+            assertTrue(result.getFirst().warning().contains("210903"));
         }
 
         @Test
@@ -590,7 +639,7 @@ class ProductServiceTest {
                     new UpdateProductRequestDTO(null, null, "Bandera", AcquisitionType.GYE_COMPRADA, CATEGORY_ID));
 
             assertNull(result.getFirst().warning());
-            assertEquals("010301", result.getFirst().fullCode());
+            assertEquals("210301", result.getFirst().fullCode());
         }
 
         @Test

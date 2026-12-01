@@ -143,7 +143,7 @@ class SupplierServiceTest {
     void shouldUpdateSupplierSuccessfully() {
         // Arrange
         Long supplierId = 1L;
-        Supplier existingSupplier = new Supplier("PR01", "Old Name");
+        Supplier existingSupplier = new Supplier("PR21", "Old Name");
         SupplierRequestDTO updateRequest = new SupplierRequestDTO("PR02", "New Name");
 
         when(supplierRepository.findById(supplierId)).thenReturn(Optional.of(existingSupplier));
@@ -166,8 +166,8 @@ class SupplierServiceTest {
     void shouldUpdateSupplierNameOnlyWhenCodeIsSame() {
         // Arrange
         Long supplierId = 1L;
-        Supplier existingSupplier = new Supplier("PR01", "Old Name");
-        SupplierRequestDTO updateRequest = new SupplierRequestDTO("PR01", "New Name");
+        Supplier existingSupplier = new Supplier("PR21", "Old Name");
+        SupplierRequestDTO updateRequest = new SupplierRequestDTO("PR21", "New Name");
 
         when(supplierRepository.findById(supplierId)).thenReturn(Optional.of(existingSupplier));
 
@@ -175,7 +175,7 @@ class SupplierServiceTest {
         SupplierResponseDTO response = supplierService.updateSupplier(supplierId, updateRequest);
 
         // Assert
-        assertEquals("PR01", response.code());
+        assertEquals("PR21", response.code());
         assertEquals("New Name", response.name());
 
         verify(supplierRepository, never()).existsByCode(anyString());
@@ -202,7 +202,7 @@ class SupplierServiceTest {
     void shouldThrowExceptionWhenNewCodeAlreadyExists() {
         // Arrange
         Long supplierId = 1L;
-        Supplier existingSupplier = new Supplier("PR01", "Supplier One");
+        Supplier existingSupplier = new Supplier("PR21", "Supplier One");
         SupplierRequestDTO updateRequest = new SupplierRequestDTO("PR02", "Supplier Two");
 
         when(supplierRepository.findById(supplierId)).thenReturn(Optional.of(existingSupplier));
@@ -213,7 +213,18 @@ class SupplierServiceTest {
                 supplierService.updateSupplier(supplierId, updateRequest)
         );
 
-        assertEquals("PR01", existingSupplier.getCode());
+        assertEquals("PR21", existingSupplier.getCode());
         assertEquals("Supplier One", existingSupplier.getName());
+    }
+
+    @Test
+    @DisplayName("Should reject any modification of the fixed Quito supplier")
+    void shouldRejectModifyingQuitoSupplier() {
+        Supplier quito = new Supplier("PR01", "CNC-Quito");
+        when(supplierRepository.findById(1L)).thenReturn(Optional.of(quito));
+
+        assertThrows(org.fundacionsiervos.management.supplier.exception.QuitoSupplierProtectedException.class,
+                () -> supplierService.updateSupplier(1L, new SupplierRequestDTO(null, "Otro nombre")));
+        assertEquals("CNC-Quito", quito.getName());
     }
 }

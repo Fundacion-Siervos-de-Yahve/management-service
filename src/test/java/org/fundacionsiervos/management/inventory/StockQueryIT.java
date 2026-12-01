@@ -20,7 +20,7 @@ class StockQueryIT extends AbstractIntegrationTest {
     @BeforeEach
     void setUp() {
         category = saveCategory("01");
-        var l = link(saveSupplier("PR01"), category);
+        var l = link(saveSupplier("PR21"), category);
         supplierId = l.supplier().getId();
         red = saveProduct(l, "01", "Roja", AcquisitionType.GYE_CONSIGNACION);
         blue = saveProduct(l, "01", "Azul");

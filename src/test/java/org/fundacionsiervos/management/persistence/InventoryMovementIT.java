@@ -23,7 +23,7 @@ class InventoryMovementIT extends AbstractIntegrationTest {
     InventoryMovementRepository movements;
 
     private Product product() {
-        return saveProduct(link(saveSupplier("PR01"), saveCategory("01")), "01", null, AcquisitionType.GYE_CONSIGNACION);
+        return saveProduct(link(saveSupplier("PR21"), saveCategory("01")), "01", null, AcquisitionType.GYE_CONSIGNACION);
     }
 
     private InventoryMovement.InventoryMovementBuilder base(Product p, int qty) {

@@ -9,6 +9,7 @@ import org.fundacionsiervos.management.product.dto.*;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.exception.IllegalProductException;
+import org.fundacionsiervos.management.product.exception.InvalidQuitoModalityException;
 import org.fundacionsiervos.management.product.exception.InvalidProductIdsException;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
@@ -29,6 +30,7 @@ import java.util.UUID;
 
 import static org.fundacionsiervos.management.common.GlobalConstants.LIKE_ESCAPE_CHAR;
 import static org.fundacionsiervos.management.common.GlobalConstants.PRODUCT_CATEGORY_CHANGE_WARNING;
+import static org.fundacionsiervos.management.common.GlobalConstants.QUITO_SUPPLIER_CODE;
 
 @Slf4j
 @Service
@@ -50,6 +52,7 @@ public class ProductService {
         Category category = findCategory(request.categoryId());
         String finalCode = resolveAndValidateProductCode(request, supplier.getId(), category.getId());
         AcquisitionType resolvedAcquisitionType = resolveAcquisitionType(request);
+        assertQuitoModalityRule(supplier, resolvedAcquisitionType);
         BigDecimal utility = calculateUtility(request.salePrice(), request.costPrice());
 
         Product product = Product.builder()
@@ -212,6 +215,7 @@ public class ProductService {
         AcquisitionType resolvedType = request.hasQuitoCode()
                 ? AcquisitionType.QUITO
                 : request.acquisitionType();
+        assertQuitoModalityRule(sample.getSupplier(), resolvedType);
         String resolvedQuitoCode = request.hasQuitoCode() ? request.quitoCode().trim() : null;
         String resolvedName = request.name().trim();
 
@@ -349,6 +353,21 @@ public class ProductService {
     private Set<Integer> usedProductNumbers(Long supplierId, Long categoryId) {
         return codeGenerator.usedNumbers(
                 productRepository.findCodesBySupplierIdAndCategoryId(supplierId, categoryId), categoryCodeFormatter);
+    }
+
+    /** Quito modality belongs to the fixed Quito supplier only, and every article of that supplier is Quito. */
+    private void assertQuitoModalityRule(Supplier supplier, AcquisitionType type) {
+        boolean isQuitoSupplier = QUITO_SUPPLIER_CODE.equals(supplier.getCode());
+        if (type == AcquisitionType.QUITO && !isQuitoSupplier) {
+            log.warn("Quito modality rejected for supplier {}", supplier.getCode());
+            throw new InvalidQuitoModalityException(
+                    "La modalidad Quito solo corresponde al proveedor " + QUITO_SUPPLIER_CODE);
+        }
+        if (isQuitoSupplier && type != AcquisitionType.QUITO) {
+            log.warn("Article of the Quito supplier rejected: it has no Quito code");
+            throw new InvalidQuitoModalityException(
+                    "Los artículos del proveedor " + QUITO_SUPPLIER_CODE + " (Quito) deben llevar código de Quito");
+        }
     }
 
     private AcquisitionType resolveAcquisitionType(ProductRequestDTO request) {

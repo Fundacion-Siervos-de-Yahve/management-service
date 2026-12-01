@@ -10,6 +10,9 @@ public class GlobalConstants {
     /** Prefix of every supplier code; it is not part of the article code stored in the database. */
     public static final String SUPPLIER_CODE_PREFIX = "PR";
 
+    /** Code of the fixed Quito supplier, created by migration V11. */
+    public static final String QUITO_SUPPLIER_CODE = "PR01";
+
     /** Code of the "Varios" category, created by migration V8. */
     public static final String DEFAULT_CATEGORY_CODE = "03";
 

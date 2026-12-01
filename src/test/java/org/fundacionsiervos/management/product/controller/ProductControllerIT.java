@@ -28,7 +28,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
     @BeforeEach
     void setUp() {
         category = saveCategory("01");
-        sc = link(saveSupplier("PR01"), category);
+        sc = link(saveSupplier("PR21"), category);
         supplierId = sc.getSupplier().getId();
     }
 
@@ -56,7 +56,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.code").value("01"))
                     .andExpect(jsonPath("$.utility").value(5.00))
-                    .andExpect(jsonPath("$.supplier.code").value("PR01"))
+                    .andExpect(jsonPath("$.supplier.code").value("PR21"))
                     .andExpect(jsonPath("$.category.code").value("01"))
                     .andExpect(jsonPath("$.quitoCode").doesNotExist());
         }
@@ -72,7 +72,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
                             .content(productJson(null, null, "GYE_CONSIGNACION", null, "15", "10")))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.code").value("03"))
-                    .andExpect(jsonPath("$.fullCode").value("010103"));
+                    .andExpect(jsonPath("$.fullCode").value("210103"));
         }
 
         @Test
@@ -87,11 +87,30 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("201 QUITO product with quitoCode")
         void quito() throws Exception {
-            mockMvc.perform(post("/products").contentType(JSON)
-                            .content(productJson(null, "Q-100", "QUITO", null, "15", "10")))
+            String body = productJson(null, "Q-100", "QUITO", null, "15", "10")
+                    .replace("\"supplierId\":" + supplierId, "\"supplierId\":" + quitoSupplier().getId());
+            mockMvc.perform(post("/products").contentType(JSON).content(body))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.acquisitionType").value("QUITO"))
                     .andExpect(jsonPath("$.quitoCode").value("Q-100"));
+        }
+
+        @Test
+        @DisplayName("400 Quito modality with a supplier that is not Quito")
+        void quitoWithOtherSupplier() throws Exception {
+            mockMvc.perform(post("/products").contentType(JSON)
+                            .content(productJson(null, "Q-100", "QUITO", null, "15", "10")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").isNotEmpty());
+        }
+
+        @Test
+        @DisplayName("400 an article of the Quito supplier without Quito code")
+        void quitoSupplierWithoutQuitoCode() throws Exception {
+            String body = productJson(null, null, "GYE_COMPRADA", null, "15", "10")
+                    .replace("\"supplierId\":" + supplierId, "\"supplierId\":" + quitoSupplier().getId());
+            mockMvc.perform(post("/products").contentType(JSON).content(body))
+                    .andExpect(status().isBadRequest());
         }
 
         @Test
@@ -221,7 +240,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("200 filters by supplierId")
         void bySupplier() throws Exception {
-            Link other = link(saveSupplier("PR02"), category);
+            Link other = link(saveSupplier("PR22"), category);
             saveProduct(sc, "01", null);
             Product otherProduct = saveProduct(other, "01", null);
 
@@ -234,7 +253,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("200 searches by name ignoring case and accents, across suppliers")
         void searchByName() throws Exception {
-            Link other = link(saveSupplier("PR02"), category);
+            Link other = link(saveSupplier("PR22"), category);
             rename(saveProduct(sc, "01", "Roja"), "Cruz Procesional");
             rename(saveProduct(other, "01", null), "CRUZ de madera");
             rename(saveProduct(sc, "02", null), "Biblia");
@@ -242,7 +261,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
             mockMvc.perform(get("/products").param("name", "cruz"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(2)))
-                    .andExpect(jsonPath("$[*].supplier.code", containsInAnyOrder("PR01", "PR02")));
+                    .andExpect(jsonPath("$[*].supplier.code", containsInAnyOrder("PR21", "PR22")));
             mockMvc.perform(get("/products").param("name", "  CRUZ  ")).andExpect(jsonPath("$", hasSize(2)));
             mockMvc.perform(get("/products").param("name", "crúz")).andExpect(jsonPath("$", hasSize(2)));
         }
@@ -250,13 +269,13 @@ class ProductControllerIT extends AbstractIntegrationTest {
         @Test
         @DisplayName("200 name search can be limited to one supplier")
         void searchByNameAndSupplier() throws Exception {
-            Link other = link(saveSupplier("PR02"), category);
+            Link other = link(saveSupplier("PR22"), category);
             rename(saveProduct(sc, "01", null), "Cruz Procesional");
             rename(saveProduct(other, "01", null), "Cruz de madera");
 
             mockMvc.perform(get("/products").param("name", "cruz").param("supplierId", supplierId.toString()))
                     .andExpect(jsonPath("$", hasSize(1)))
-                    .andExpect(jsonPath("$[0].supplier.code").value("PR01"));
+                    .andExpect(jsonPath("$[0].supplier.code").value("PR21"));
         }
 
         @Test

@@ -21,7 +21,7 @@ class KardexIT extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        var l = link(saveSupplier("PR01"), saveCategory("01"));
+        var l = link(saveSupplier("PR21"), saveCategory("01"));
         supplierId = l.supplier().getId();
         p = saveProduct(l, "01", null);
     }

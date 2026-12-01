@@ -9,6 +9,8 @@ import org.fundacionsiervos.management.product.exception.IllegalProductException
 import org.fundacionsiervos.management.product.exception.InvalidProductIdsException;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
+import org.fundacionsiervos.management.product.exception.InvalidQuitoModalityException;
+import org.fundacionsiervos.management.supplier.exception.QuitoSupplierProtectedException;
 import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
 import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
 import org.slf4j.MDC;
@@ -97,6 +99,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         log.error("Data integrity violation", ex);
         return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(DATA_INTEGRITY_MESSAGE));
+    }
+
+    @ExceptionHandler(QuitoSupplierProtectedException.class)
+    public ResponseEntity<Map<String, String>> handleQuitoSupplierProtected(QuitoSupplierProtectedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidQuitoModalityException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidQuitoModality(InvalidQuitoModalityException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(ex.getMessage()));
     }
 
     @ExceptionHandler(InvalidMovementException.class)
