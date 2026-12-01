@@ -2,7 +2,10 @@ package org.fundacionsiervos.management.product.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.fundacionsiervos.management.product.dto.PriceHistoryResponseDTO;
 import org.fundacionsiervos.management.product.entity.Product;
+import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
+import org.fundacionsiervos.management.product.repository.ProductRepository;
 import org.fundacionsiervos.management.product.entity.ProductPriceHistory;
 import org.fundacionsiervos.management.product.repository.ProductPriceHistoryRepository;
 import org.springframework.stereotype.Service;
@@ -10,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -18,6 +22,21 @@ import java.util.UUID;
 public class ProductPriceHistoryService {
 
     private final ProductPriceHistoryRepository productPriceHistoryRepository;
+    private final ProductRepository productRepository;
+
+    /** Price changes of a product, newest first. A product without records returns an empty list. */
+    @Transactional(readOnly = true)
+    public List<PriceHistoryResponseDTO> getHistory(Long productId) {
+        if (!productRepository.existsById(productId)) {
+            throw new ProductNotFoundException(productId);
+        }
+        List<PriceHistoryResponseDTO> history = productPriceHistoryRepository
+                .findAllByProductIdOrderByUpdatedAtDescIdDesc(productId).stream()
+                .map(PriceHistoryResponseDTO::from)
+                .toList();
+        log.debug("Price history of productId={}: {} record(s)", productId, history.size());
+        return history;
+    }
 
     @Transactional
     public void logInitialPrice(Product product) {

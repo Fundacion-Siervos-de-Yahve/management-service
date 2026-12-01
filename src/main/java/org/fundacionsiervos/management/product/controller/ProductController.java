@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.product.controller;
 
 import jakarta.validation.Valid;
 import org.fundacionsiervos.management.product.dto.*;
+import org.fundacionsiervos.management.product.service.ProductPriceHistoryService;
 import org.fundacionsiervos.management.product.service.ProductService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,9 +14,11 @@ import java.util.List;
 @RequestMapping("/products")
 public class ProductController {
     private final ProductService productService;
+    private final ProductPriceHistoryService priceHistoryService;
 
-    public ProductController(ProductService productService) {
+    public ProductController(ProductService productService, ProductPriceHistoryService priceHistoryService) {
         this.productService = productService;
+        this.priceHistoryService = priceHistoryService;
     }
 
     @GetMapping
@@ -34,6 +37,11 @@ public class ProductController {
     @GetMapping("/{id}")
     public ResponseEntity<ProductResponseDTO> getProductById(@PathVariable Long id) {
         return ResponseEntity.ok(productService.getProductById(id));
+    }
+
+    @GetMapping("/{id}/price-history")
+    public ResponseEntity<List<PriceHistoryResponseDTO>> getPriceHistory(@PathVariable Long id) {
+        return ResponseEntity.ok(priceHistoryService.getHistory(id));
     }
 
     @PostMapping
