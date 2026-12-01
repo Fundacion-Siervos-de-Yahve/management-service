@@ -1,5 +1,7 @@
 package org.fundacionsiervos.management.support;
 
+import static org.fundacionsiervos.management.common.GlobalConstants.QUITO_SUPPLIER_CODE;
+
 import org.fundacionsiervos.management.category.entity.Category;
 import org.fundacionsiervos.management.category.repository.CategoryRepository;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
@@ -57,8 +59,14 @@ public abstract class AbstractIntegrationTest {
         jdbc.execute("DELETE FROM inventory_movements");
         jdbc.execute("DELETE FROM product_price_history");
         jdbc.execute("DELETE FROM products");
-        jdbc.execute("DELETE FROM suppliers");
+        jdbc.execute("DELETE FROM suppliers WHERE code <> '" + QUITO_SUPPLIER_CODE + "'"); // PR01 = Quito, seeded by migration
         jdbc.execute("DELETE FROM categories WHERE code <> '03'"); // 03 = "Varios", seeded by migration
+    }
+
+    /** The fixed Quito supplier (PR01), seeded by migration. */
+    protected Supplier quitoSupplier() {
+        return supplierRepository.findAll().stream()
+                .filter(s -> QUITO_SUPPLIER_CODE.equals(s.getCode())).findFirst().orElseThrow();
     }
 
     protected Supplier saveSupplier(String code) {

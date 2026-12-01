@@ -26,7 +26,7 @@ class ProductCodeStandardIT extends AbstractIntegrationTest {
     void setUp() {
         cat1 = saveCategory("01");
         cat2 = saveCategory("02");
-        var supplier = saveSupplier("PR01");
+        var supplier = saveSupplier("PR21");
         supplierId = supplier.getId();
         inCat1 = link(supplier, cat1);
     }
@@ -43,16 +43,16 @@ class ProductCodeStandardIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/products").contentType(JSON).content(newProduct(cat2)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").value("01"))
-                .andExpect(jsonPath("$.fullCode").value("010201"));
+                .andExpect(jsonPath("$.fullCode").value("210201"));
 
         mockMvc.perform(post("/products").contentType(JSON).content(newProduct(cat1)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.fullCode").value("010102"));
+                .andExpect(jsonPath("$.fullCode").value("210102"));
     }
 
     @Test
     void sequencesAreIndependentPerSupplierAndCategory() throws Exception {
-        var other = saveSupplier("PR02");
+        var other = saveSupplier("PR22");
         saveProduct(inCat1, "01", null);
         saveProduct(inCat1, "02", null);
 
@@ -60,7 +60,7 @@ class ProductCodeStandardIT extends AbstractIntegrationTest {
                 + ",\"acquisitionType\":\"GYE_COMPRADA\",\"salePrice\":15,\"costPrice\":10}";
         mockMvc.perform(post("/products").contentType(JSON).content(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.fullCode").value("020101"));
+                .andExpect(jsonPath("$.fullCode").value("220101"));
     }
 
     @Test
@@ -72,7 +72,7 @@ class ProductCodeStandardIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/products").contentType(JSON).content(withCode.replace("\"categoryId\":" + cat1.getId(),
                         "\"categoryId\":" + cat2.getId())))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.fullCode").value("010207"));
+                .andExpect(jsonPath("$.fullCode").value("210207"));
     }
 
     @Test
@@ -83,7 +83,7 @@ class ProductCodeStandardIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/products/variants").contentType(JSON).content("{\"supplierId\":" + supplierId
                         + ",\"categoryId\":" + cat2.getId() + ",\"productCode\":\"1\",\"variant\":\"Roja\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.fullCode").value("010201"))
+                .andExpect(jsonPath("$.fullCode").value("210201"))
                 .andExpect(jsonPath("$.category.code").value("02"));
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/products/prices")
@@ -98,15 +98,15 @@ class ProductCodeStandardIT extends AbstractIntegrationTest {
     void everyListExposesTheFullCode() throws Exception {
         Product p = saveProduct(inCat1, "03", null);
 
-        mockMvc.perform(get("/products")).andExpect(jsonPath("$[*].fullCode", hasItem("010103")));
-        mockMvc.perform(get("/products/{id}", p.getId())).andExpect(jsonPath("$.fullCode").value("010103"));
+        mockMvc.perform(get("/products")).andExpect(jsonPath("$[*].fullCode", hasItem("210103")));
+        mockMvc.perform(get("/products/{id}", p.getId())).andExpect(jsonPath("$.fullCode").value("210103"));
         mockMvc.perform(get("/inventory/stock/products/{id}", p.getId()))
-                .andExpect(jsonPath("$.fullCode").value("010103"))
+                .andExpect(jsonPath("$.fullCode").value("210103"))
                 .andExpect(jsonPath("$.categoryCode").value("01"));
         mockMvc.perform(get("/inventory/kardex/products/{id}", p.getId()))
-                .andExpect(jsonPath("$.fullCode").value("010103"));
+                .andExpect(jsonPath("$.fullCode").value("210103"));
         mockMvc.perform(get("/inventory/stock/as-of"))
-                .andExpect(jsonPath("$.suppliers[0].products[0].fullCode").value("010103"))
+                .andExpect(jsonPath("$.suppliers[0].products[0].fullCode").value("210103"))
                 .andExpect(jsonPath("$.suppliers[0].products[0].categoryCode").value("01"));
     }
 
@@ -119,7 +119,7 @@ class ProductCodeStandardIT extends AbstractIntegrationTest {
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/inventory/valuation"))
-                .andExpect(jsonPath("$.suppliers[0].products[0].fullCode").value("010103"))
+                .andExpect(jsonPath("$.suppliers[0].products[0].fullCode").value("210103"))
                 .andExpect(jsonPath("$.suppliers[0].products[0].categoryCode").value("01"));
     }
 }

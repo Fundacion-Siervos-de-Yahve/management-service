@@ -23,7 +23,7 @@ class DefaultOrderingIT extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/suppliers"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].code", contains("PR02", "PR05", "PR11", "PR100")));
+                .andExpect(jsonPath("$[*].code", contains("PR01", "PR02", "PR05", "PR11", "PR100")));
         mockMvc.perform(get("/categories"))
                 .andExpect(jsonPath("$[*].code", contains("03", "04", "07", "10", "100")));
     }
@@ -53,8 +53,8 @@ class DefaultOrderingIT extends AbstractIntegrationTest {
     void supplierProductsAndSearchHaveAnExplicitOrder() throws Exception {
         var cat1 = saveCategory("01");
         var cat2 = saveCategory("02");
-        var s = saveSupplier("PR02");
-        var other = saveSupplier("PR01");
+        var s = saveSupplier("PR12");
+        var other = saveSupplier("PR05");
         var b = saveProduct(link(s, cat2), "01", null);
         var a = saveProduct(link(s, cat1), "05", null);
         var c = saveProduct(link(other, cat1), "01", null);
@@ -63,7 +63,7 @@ class DefaultOrderingIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/suppliers/{id}/products", s.getId()))
                 .andExpect(jsonPath("$[*].category.code", contains("01", "02")));
         mockMvc.perform(get("/products").param("name", "cruz"))
-                .andExpect(jsonPath("$[*].supplier.code", contains("PR01", "PR02", "PR02")))
+                .andExpect(jsonPath("$[*].supplier.code", contains("PR05", "PR12", "PR12")))
                 .andExpect(jsonPath("$[*].category.code", contains("01", "01", "02")));
     }
 }

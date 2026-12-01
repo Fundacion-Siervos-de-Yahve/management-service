@@ -19,7 +19,7 @@ class StockServiceIT extends AbstractIntegrationTest {
     @Autowired StockService stock;
 
     private Product product(String code) {
-        return saveProduct(link(saveSupplier("PR" + code), saveCategory(code)), "01", null);
+        return saveProduct(link(saveSupplier("PR3" + code), saveCategory(code)), "01", null);
     }
 
     private void move(Product p, MovementDirection d, MovementReason r, int q, String date) {

@@ -25,8 +25,8 @@ class StockAsOfIT extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        var l1 = link(saveSupplier("PR01"), saveCategory("01"));
-        var l2 = link(saveSupplier("PR02"), l1.category());
+        var l1 = link(saveSupplier("PR21"), saveCategory("01"));
+        var l2 = link(saveSupplier("PR22"), l1.category());
         supplier1 = l1.supplier().getId();
         supplier2 = l2.supplier().getId();
         red = saveProduct(l1, "01", "Roja");
@@ -59,7 +59,7 @@ class StockAsOfIT extends AbstractIntegrationTest {
         mockMvc.perform(get(AS_OF_URL).param("date", "2026-08-31").param("supplierId", supplier1.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.suppliers.length()").value(1))
-                .andExpect(jsonPath("$.suppliers[0].supplierCode").value("PR01"))
+                .andExpect(jsonPath("$.suppliers[0].supplierCode").value("PR21"))
                 .andExpect(jsonPath("$.suppliers[0].totalQuantity").value(11))
                 .andExpect(jsonPath("$.suppliers[0].products[?(@.variant=='Roja')].quantity").value(7))
                 .andExpect(jsonPath("$.suppliers[0].products[?(@.variant=='Azul')].quantity").value(4));
@@ -72,7 +72,7 @@ class StockAsOfIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.suppliers.length()").value(2))
                 .andExpect(jsonPath("$.suppliers[0].products.length()").value(2))
                 .andExpect(jsonPath("$.suppliers[0].totalQuantity").value(10))
-                .andExpect(jsonPath("$.suppliers[1].supplierCode").value("PR02"))
+                .andExpect(jsonPath("$.suppliers[1].supplierCode").value("PR22"))
                 .andExpect(jsonPath("$.suppliers[1].totalQuantity").value(0));
     }
 
