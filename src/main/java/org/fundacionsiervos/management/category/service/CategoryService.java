@@ -7,12 +7,15 @@ import org.fundacionsiervos.management.category.dto.CategoryResponseDTO;
 import org.fundacionsiervos.management.category.entity.Category;
 import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExistsException;
 import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
+import org.fundacionsiervos.management.category.exception.DefaultCategoryProtectedException;
 import org.fundacionsiervos.management.category.repository.CategoryRepository;
 import org.fundacionsiervos.management.common.code.CodeGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+
+import static org.fundacionsiervos.management.common.GlobalConstants.DEFAULT_CATEGORY_CODE;
 
 @Slf4j
 @Service
@@ -54,6 +57,11 @@ public class CategoryService {
     public CategoryResponseDTO updateCategory(Long id, CategoryRequestDTO categoryRequestDTO) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new CategoryNotFoundException(id));
+
+        if (DEFAULT_CATEGORY_CODE.equals(category.getCode())) {
+            log.warn("Attempt to modify the default category: id={}", id);
+            throw new DefaultCategoryProtectedException();
+        }
 
         if (categoryRequestDTO.hasCode()) {
             String requestedCode = categoryRequestDTO.code();

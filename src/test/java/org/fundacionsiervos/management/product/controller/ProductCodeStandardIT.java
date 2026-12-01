@@ -32,7 +32,7 @@ class ProductCodeStandardIT extends AbstractIntegrationTest {
     }
 
     private String newProduct(Category category) {
-        return "{\"name\":\"Bandera\",\"supplierId\":" + supplierId + ",\"categoryId\":" + category.getId()
+        return "{\"name\":\"Bandera " + category.getCode() + "\",\"supplierId\":" + supplierId + ",\"categoryId\":" + category.getId()
                 + ",\"acquisitionType\":\"GYE_COMPRADA\",\"salePrice\":15,\"costPrice\":10}";
     }
 

@@ -122,6 +122,20 @@ class CategoryControllerIT extends AbstractIntegrationTest {
         }
 
         @Test
+        @DisplayName("409 when trying to modify the default category 'Varios' (03)")
+        void defaultCategoryIsProtected() throws Exception {
+            Long variosId = categoryRepository.findAll().stream()
+                    .filter(c -> "03".equals(c.getCode())).findFirst().orElseThrow().getId();
+
+            mockMvc.perform(put("/categories/{id}", variosId).contentType(JSON).content("{\"name\":\"Otro nombre\"}"))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.message").isNotEmpty());
+            mockMvc.perform(put("/categories/{id}", variosId).contentType(JSON)
+                            .content("{\"code\":\"50\",\"name\":\"Varios\"}"))
+                    .andExpect(status().isConflict());
+        }
+
+        @Test
         @DisplayName("404 for an unknown category")
         void notFound() throws Exception {
             mockMvc.perform(put("/categories/{id}", 999999).contentType(JSON).content("{\"name\":\"X\"}"))

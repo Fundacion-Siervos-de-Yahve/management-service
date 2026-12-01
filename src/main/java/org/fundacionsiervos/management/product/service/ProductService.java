@@ -5,11 +5,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.category.component.CategoryCodeFormatter;
 import org.fundacionsiervos.management.common.code.CodeGenerator;
 import org.fundacionsiervos.management.common.code.ProductCodes;
+import org.fundacionsiervos.management.common.text.NameNormalizer;
 import org.fundacionsiervos.management.product.dto.*;
 import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.exception.IllegalProductException;
 import org.fundacionsiervos.management.product.exception.InvalidQuitoModalityException;
+import org.fundacionsiervos.management.product.exception.ProductNameAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.InvalidProductIdsException;
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
@@ -50,6 +52,7 @@ public class ProductService {
 
         Supplier supplier = findSupplier(request.supplierId());
         Category category = findCategory(request.categoryId());
+        assertNameAvailable(supplier.getId(), request.name(), List.of());
         String finalCode = resolveAndValidateProductCode(request, supplier.getId(), category.getId());
         AcquisitionType resolvedAcquisitionType = resolveAcquisitionType(request);
         assertQuitoModalityRule(supplier, resolvedAcquisitionType);
@@ -218,6 +221,9 @@ public class ProductService {
         assertQuitoModalityRule(sample.getSupplier(), resolvedType);
         String resolvedQuitoCode = request.hasQuitoCode() ? request.quitoCode().trim() : null;
         String resolvedName = request.name().trim();
+        if (!NameNormalizer.comparable(resolvedName).equals(NameNormalizer.comparable(sample.getName()))) {
+            assertNameAvailable(supplierId, resolvedName, siblings);
+        }
 
         if (sample.getAcquisitionType() != resolvedType || categoryChanged) {
             log.info("Product group changed modality or category: supplierId={}, fullCode {} -> {}, modality {} -> {}, categoryId {} -> {}",
@@ -353,6 +359,21 @@ public class ProductService {
     private Set<Integer> usedProductNumbers(Long supplierId, Long categoryId) {
         return codeGenerator.usedNumbers(
                 productRepository.findCodesBySupplierIdAndCategoryId(supplierId, categoryId), categoryCodeFormatter);
+    }
+
+    /**
+     * A supplier cannot have two articles with the same name (ignoring capitals, accents and extra spaces).
+     * The variants of the group being edited share its name and are excluded.
+     */
+    private void assertNameAvailable(Long supplierId, String name, List<Product> ownGroup) {
+        String wanted = NameNormalizer.comparable(name);
+        boolean taken = productRepository.findAllBySupplierIdWithDetails(supplierId).stream()
+                .filter(p -> ownGroup.stream().noneMatch(own -> own.getId().equals(p.getId())))
+                .anyMatch(p -> NameNormalizer.comparable(p.getName()).equals(wanted));
+        if (taken) {
+            log.warn("Duplicate article name rejected: supplierId={}, name='{}'", supplierId, name.trim());
+            throw new ProductNameAlreadyExistsException(name.trim());
+        }
     }
 
     /** Quito modality belongs to the fixed Quito supplier only, and every article of that supplier is Quito. */

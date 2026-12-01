@@ -33,7 +33,7 @@ class ProductControllerIT extends AbstractIntegrationTest {
     }
 
     private String productJson(String code, String quitoCode, String type, String variant, String sale, String cost) {
-        StringBuilder sb = new StringBuilder("{\"name\":\"Bandera\",\"supplierId\":" + supplierId
+        StringBuilder sb = new StringBuilder("{\"name\":\"Bandera nueva\",\"supplierId\":" + supplierId
                 + ",\"categoryId\":" + category.getId());
         if (code != null) sb.append(",\"code\":\"").append(code).append("\"");
         if (quitoCode != null) sb.append(",\"quitoCode\":\"").append(quitoCode).append("\"");
@@ -129,7 +129,8 @@ class ProductControllerIT extends AbstractIntegrationTest {
             mockMvc.perform(post("/products").contentType(JSON)
                     .content(productJson(null, null, "GYE_COMPRADA", null, "15", "10"))).andExpect(status().isCreated());
             mockMvc.perform(post("/products").contentType(JSON)
-                    .content(productJson(null, null, "GYE_COMPRADA", null, "15", "10"))).andExpect(status().isCreated());
+                    .content(productJson(null, null, "GYE_COMPRADA", null, "15", "10").replace("Bandera nueva", "Bandera otra")))
+                    .andExpect(status().isCreated());
 
             assertEquals(2, productRepository.findAll().stream().map(Product::getId).distinct().count());
         }
@@ -141,6 +142,31 @@ class ProductControllerIT extends AbstractIntegrationTest {
                             .content(productJson(null, null, "GYE_COMPRADA", null, "0", "0")))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.utility").value(0));
+        }
+
+        @Test
+        @DisplayName("409 when the supplier already has an article with that name (ignoring capitals, accents and spaces)")
+        void duplicateName() throws Exception {
+            rename(saveProduct(sc, "01", null), "Cruz Procesional");
+
+            for (String name : new String[]{"cruz procesional", "CRUZ  PROCESIONAL", "Crúz Procesiónal", "  Cruz Procesional "}) {
+                mockMvc.perform(post("/products").contentType(JSON)
+                                .content(productJson(null, null, "GYE_COMPRADA", null, "15", "10").replace("Bandera nueva", name)))
+                        .andExpect(status().isConflict())
+                        .andExpect(jsonPath("$.message").isNotEmpty());
+            }
+            assertEquals(1, productRepository.count());
+        }
+
+        @Test
+        @DisplayName("201 the same name is allowed for another supplier")
+        void sameNameOtherSupplier() throws Exception {
+            Link other = link(saveSupplier("PR22"), category);
+            rename(saveProduct(other, "01", null), "Cruz Procesional");
+
+            mockMvc.perform(post("/products").contentType(JSON)
+                            .content(productJson(null, null, "GYE_COMPRADA", null, "15", "10").replace("Bandera nueva", "Cruz Procesional")))
+                    .andExpect(status().isCreated());
         }
 
         @Test

@@ -3,6 +3,7 @@ package org.fundacionsiervos.management.config;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExistsException;
 import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
+import org.fundacionsiervos.management.category.exception.DefaultCategoryProtectedException;
 import org.fundacionsiervos.management.common.exception.InvalidCodeException;
 import org.fundacionsiervos.management.inventory.exception.InvalidMovementException;
 import org.fundacionsiervos.management.product.exception.IllegalProductException;
@@ -10,6 +11,7 @@ import org.fundacionsiervos.management.product.exception.InvalidProductIdsExcept
 import org.fundacionsiervos.management.product.exception.ProductAlreadyExistsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.product.exception.InvalidQuitoModalityException;
+import org.fundacionsiervos.management.product.exception.ProductNameAlreadyExistsException;
 import org.fundacionsiervos.management.supplier.exception.QuitoSupplierProtectedException;
 import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
 import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
@@ -99,6 +101,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         log.error("Data integrity violation", ex);
         return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(DATA_INTEGRITY_MESSAGE));
+    }
+
+    @ExceptionHandler(ProductNameAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleProductNameAlreadyExists(ProductNameAlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(DefaultCategoryProtectedException.class)
+    public ResponseEntity<Map<String, String>> handleDefaultCategoryProtected(DefaultCategoryProtectedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(ex.getMessage()));
     }
 
     @ExceptionHandler(QuitoSupplierProtectedException.class)
