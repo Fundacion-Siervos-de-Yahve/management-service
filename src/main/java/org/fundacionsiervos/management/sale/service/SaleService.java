@@ -138,6 +138,9 @@ public class SaleService {
         if (sale.getStatus() == SaleStatus.CANCELLED) {
             throw new SaleRuleException("La nota de venta ya está anulada");
         }
+        if (!sale.getReturns().isEmpty()) {
+            throw new SaleRuleException("La venta tiene devoluciones y no se puede anular");
+        }
         LocalDate today = LocalDate.now(clock);
         periodGuard.assertOpen(today);
         // A plan that was never delivered only frees its reservation.

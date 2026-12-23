@@ -49,4 +49,7 @@ public class SaleLine {
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total;
+
+    @Column(name = "returned_quantity", nullable = false)
+    private int returnedQuantity;
 }

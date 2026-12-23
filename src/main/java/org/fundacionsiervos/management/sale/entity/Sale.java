@@ -82,9 +82,21 @@ public class Sale {
         return payments.stream().map(SalePayment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    /** What the customer still owes. */
+    @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL)
+    @OrderBy("id")
+    private List<SaleReturn> returns = new ArrayList<>();
+
+    public BigDecimal getRefunded() {
+        return returns.stream().map(SaleReturn::getRefund).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal getReturnedValue() {
+        return returns.stream().map(SaleReturn::getReturnedValue).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** What the customer still owes: what was kept minus what was paid and not given back. */
     public BigDecimal getBalance() {
-        return total.subtract(getPaid());
+        return total.subtract(getReturnedValue()).subtract(getPaid().subtract(getRefunded())).max(BigDecimal.ZERO);
     }
 
     public void addLine(SaleLine line) {
