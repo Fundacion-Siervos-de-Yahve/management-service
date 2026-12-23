@@ -34,7 +34,8 @@ public record SaleResponseDTO(
         String notes,
         LocalDateTime cancelledAt,
         String createdBy,
-        String cancelledBy
+        String cancelledBy,
+        BigDecimal cancelRefund
 ) {
     public record Line(Long id, Long productId, String fullCode, String name, String variant,
                        AcquisitionType acquisitionType, int quantity, BigDecimal unitPrice, BigDecimal unitCost,
@@ -55,6 +56,6 @@ public record SaleResponseDTO(
                 s.getPayments().stream().map(PaymentResponseDTO::from).toList(),
                 s.getReturns().stream().map(r -> new Return(r.getId(), r.getDate(), r.getReturnedValue(), r.getRefund(),
                         r.getNotes(), r.getCreatedBy())).toList(), s.getNotes(),
-                s.getCancelledAt(), s.getCreatedBy(), s.getCancelledBy());
+                s.getCancelledAt(), s.getCreatedBy(), s.getCancelledBy(), s.getCancelRefund());
     }
 }

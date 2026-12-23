@@ -30,6 +30,7 @@ public class SaleReturnService {
     private final ProductRepository productRepository;
     private final SaleStockService saleStock;
     private final DocumentNumberService documentNumbers;
+    private final PaymentService paymentService;
     private final PeriodGuard periodGuard;
     private final Clock clock;
 
@@ -49,7 +50,7 @@ public class SaleReturnService {
             throw new SaleRuleException("Un artículo no puede repetirse en más de una línea");
         }
 
-        String code = documentNumbers.next(DocumentNumberService.ENTRY_PREFIX, date);
+        String code = null;
         BigDecimal returnedValue = BigDecimal.ZERO;
         for (SaleReturnRequestDTO.Line item : request.lines()) {
             SaleLine line = sale.getLines().stream().filter(l -> l.getId().equals(item.lineId())).findFirst()
@@ -58,10 +59,14 @@ public class SaleReturnService {
             if (item.quantity() > left) {
                 throw new SaleRuleException("De " + line.getName() + " solo se pueden devolver " + left);
             }
-            Product product = productRepository.findById(line.getProductId())
-                    .orElseThrow(() -> new ProductNotFoundException(line.getProductId()));
-            saleStock.takeBack(product, item.quantity(), date, MovementReason.CUSTOMER_RETURN, line.getUnitCost(),
-                    "Devolución " + SaleReference.of(sale.getNumber()), code);
+            // A service has no units to put back.
+            if (line.getProductId() != null) {
+                Product product = productRepository.findById(line.getProductId())
+                        .orElseThrow(() -> new ProductNotFoundException(line.getProductId()));
+                code = code != null ? code : documentNumbers.next(DocumentNumberService.ENTRY_PREFIX, date);
+                saleStock.takeBack(product, item.quantity(), date, MovementReason.CUSTOMER_RETURN, line.getUnitCost(),
+                        "Devolución " + SaleReference.of(sale.getNumber()), code);
+            }
             line.setReturnedQuantity(line.getReturnedQuantity() + item.quantity());
             returnedValue = returnedValue.add(line.getUnitPrice().multiply(BigDecimal.valueOf(item.quantity())));
         }
@@ -75,6 +80,10 @@ public class SaleReturnService {
         saleReturn.setSale(sale);
         saleReturn.setDate(date);
         saleReturn.setRefund(refund);
+        if (refund.signum() > 0) {
+            saleReturn.setBankAccount(paymentService.refundAccount(request.refundMethod(), request.bankAccountId()));
+            saleReturn.setRefundMethod(request.refundMethod());
+        }
         saleReturn.setReturnedValue(returnedValue);
         saleReturn.setNotes(request.notes() == null || request.notes().isBlank() ? null : request.notes().trim());
         sale.getReturns().add(returnRepository.save(saleReturn));

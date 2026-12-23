@@ -89,4 +89,29 @@ class ObligationIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[0].value").value(35.0))
                 .andExpect(jsonPath("$[0].since").value(LocalDate.now().toString()));
     }
+
+    @Test
+    void goodsReturnedAfterPayingTheSupplierBecomeCreditForTheNextPayment() throws Exception {
+        sell("\"payments\":[{\"method\":\"CASH\",\"amount\":30}],");
+        Long sale = jdbc.queryForObject("SELECT id FROM sales", Long.class);
+        Long first = jdbc.queryForObject("SELECT id FROM sale_lines", Long.class);
+        pay(first);
+
+        mockMvc.perform(post("/sales/{id}/returns", sale).contentType(JSON).content("{\"date\":\"" + LocalDate.now()
+                        + "\",\"refund\":15,\"refundMethod\":\"CASH\",\"lines\":[{\"lineId\":" + first + ",\"quantity\":1}]}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/obligations/suppliers/credits")).andExpect(jsonPath("$[0].amount").value(5.0));
+        mockMvc.perform(get("/obligations/suppliers").param("includePaid", "true"))
+                .andExpect(jsonPath("$[0].amount").value(10.0));
+
+        sell("\"payments\":[{\"method\":\"CASH\",\"amount\":30}],");
+        mockMvc.perform(get("/obligations/summary")).andExpect(jsonPath("$.toPaySuppliers").value(5.0));
+        pay(jdbc.queryForObject("SELECT MAX(id) FROM sale_lines", Long.class));
+        mockMvc.perform(get("/obligations/suppliers/credits")).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    private void pay(Long line) throws Exception {
+        mockMvc.perform(post("/obligations/suppliers/pay").contentType(JSON).content("{\"lineIds\":[" + line + "]}"))
+                .andExpect(status().isNoContent());
+    }
 }

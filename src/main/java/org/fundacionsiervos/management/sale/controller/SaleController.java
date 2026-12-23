@@ -3,6 +3,7 @@ package org.fundacionsiervos.management.sale.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.fundacionsiervos.management.sale.dto.PaymentRequestDTO;
+import org.fundacionsiervos.management.sale.dto.RefundRequestDTO;
 import org.fundacionsiervos.management.sale.dto.SaleRequestDTO;
 import org.fundacionsiervos.management.sale.dto.SaleResponseDTO;
 import org.fundacionsiervos.management.sale.dto.SaleReturnRequestDTO;
@@ -54,7 +55,7 @@ public class SaleController {
     }
 
     @PostMapping("/{id}/cancel")
-    public SaleResponseDTO cancel(@PathVariable Long id) {
-        return saleService.cancel(id);
+    public SaleResponseDTO cancel(@PathVariable Long id, @RequestBody(required = false) RefundRequestDTO refund) {
+        return saleService.cancel(id, refund);
     }
 }

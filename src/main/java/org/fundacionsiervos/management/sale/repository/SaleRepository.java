@@ -18,7 +18,7 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
 
     @Query("""
         SELECT l.productId AS productId, SUM(l.quantity) AS quantity FROM SaleLine l
-        WHERE l.sale.deliveredAt IS NULL
+        WHERE l.productId IS NOT NULL AND l.sale.deliveredAt IS NULL
           AND l.sale.status = org.fundacionsiervos.management.sale.entity.SaleStatus.ACTIVE
         GROUP BY l.productId
     """)
@@ -34,4 +34,10 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
 
     @Query("SELECT s FROM Sale s JOIN FETCH s.customer ORDER BY s.number DESC")
     List<Sale> findAllWithCustomer();
+
+    @Query("""
+        SELECT s FROM Sale s JOIN FETCH s.customer LEFT JOIN FETCH s.cancelRefundAccount
+        WHERE s.cancelledAt >= :from AND s.cancelledAt < :to AND s.cancelRefund > 0
+    """)
+    List<Sale> findCancelRefunds(@Param("from") java.time.LocalDateTime from, @Param("to") java.time.LocalDateTime to);
 }

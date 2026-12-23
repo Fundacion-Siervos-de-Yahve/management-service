@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record PaymentLineDTO(
+        /* Unique row id: payments and refunds come from different tables. */
+        String key,
         Long paymentId,
         LocalDate date,
         PaymentMethod method,
@@ -16,5 +18,6 @@ public record PaymentLineDTO(
         boolean hasReceipt,
         Long saleId,
         int saleNumber,
-        String customerName
+        String customerName,
+        boolean refund
 ) {}

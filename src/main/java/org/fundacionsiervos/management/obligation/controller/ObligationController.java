@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.fundacionsiervos.management.obligation.dto.ConsignedStockDTO;
 import org.fundacionsiervos.management.obligation.dto.PaySupplierRequestDTO;
+import org.fundacionsiervos.management.obligation.dto.SupplierCreditDTO;
 import org.fundacionsiervos.management.obligation.service.ConsignedStockService;
 import org.fundacionsiervos.management.obligation.dto.PendingSummaryDTO;
 import org.fundacionsiervos.management.obligation.service.PendingSummaryService;
@@ -28,6 +29,11 @@ public class ObligationController {
     @GetMapping("/suppliers")
     public List<SupplierDebtDTO> supplierDebts(@RequestParam(defaultValue = "false") boolean includePaid) {
         return supplierDebtService.findAll(includePaid);
+    }
+
+    @GetMapping("/suppliers/credits")
+    public List<SupplierCreditDTO> supplierCredits() {
+        return supplierDebtService.credits();
     }
 
     @PostMapping("/suppliers/pay")

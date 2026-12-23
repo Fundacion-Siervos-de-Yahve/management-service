@@ -11,6 +11,8 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -22,13 +24,22 @@ public class PendingSummaryService {
     private final ReceivableService receivableService;
     private final Clock clock;
 
+    /** Credit with a supplier only lowers what is owed to that same supplier. */
+    private BigDecimal netToPay(List<SupplierDebtDTO> debts) {
+        Map<Long, BigDecimal> due = debts.stream().collect(Collectors.groupingBy(SupplierDebtDTO::supplierId,
+                Collectors.reducing(BigDecimal.ZERO, SupplierDebtDTO::amount, BigDecimal::add)));
+        supplierDebtService.credits().forEach(credit -> due.computeIfPresent(credit.supplierId(),
+                (id, amount) -> amount.subtract(credit.amount()).max(BigDecimal.ZERO)));
+        return due.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     @Transactional(readOnly = true)
     public PendingSummaryDTO summary() {
         List<SupplierDebtDTO> debts = supplierDebtService.findAll(false);
         List<ReceivableDTO> receivables = receivableService.findAll();
         LocalDate limit = LocalDate.now(clock).plusDays(DUE_SOON_DAYS);
         return new PendingSummaryDTO(
-                debts.stream().map(SupplierDebtDTO::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
+                netToPay(debts),
                 debts.size(),
                 receivables.stream().map(ReceivableDTO::balance).reduce(BigDecimal.ZERO, BigDecimal::add),
                 receivables.stream().filter(ReceivableDTO::overdue).toList(),

@@ -11,6 +11,7 @@ import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.product.repository.ProductRepository;
 import org.fundacionsiervos.management.sale.dto.PaymentRequestDTO;
+import org.fundacionsiervos.management.sale.dto.RefundRequestDTO;
 import org.fundacionsiervos.management.sale.dto.SaleRequestDTO;
 import org.fundacionsiervos.management.sale.dto.SaleResponseDTO;
 import org.fundacionsiervos.management.sale.entity.Sale;
@@ -30,6 +31,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -81,7 +83,8 @@ public class SaleService {
             throw new SaleRuleException("La fecha de la venta no puede ser futura");
         }
         periodGuard.assertOpen(request.saleDate());
-        if (request.lines().stream().map(SaleRequestDTO.Line::productId).distinct().count() != request.lines().size()) {
+        var productIds = request.lines().stream().map(SaleRequestDTO.Line::productId).filter(Objects::nonNull).toList();
+        if (productIds.stream().distinct().count() != productIds.size()) {
             throw new SaleRuleException("Un artículo no puede repetirse en más de una línea");
         }
 
@@ -101,6 +104,10 @@ public class SaleService {
         sale.setCreatedAt(LocalDateTime.now(clock));
 
         for (SaleRequestDTO.Line line : request.lines()) {
+            if (line.productId() == null) {
+                sale.addLine(freeLine(line));
+                continue;
+            }
             Product product = productRepository.findByIdWithDetails(line.productId())
                     .orElseThrow(() -> new ProductNotFoundException(line.productId()));
             saleStock.assertAvailable(product, line.quantity());
@@ -131,7 +138,7 @@ public class SaleService {
 
     /** The units go back to the stock and the number is never used again. */
     @Transactional
-    public SaleResponseDTO cancel(Long id) {
+    public SaleResponseDTO cancel(Long id, RefundRequestDTO refund) {
         Sale sale = get(id);
         if (sale.getStatus() == SaleStatus.CANCELLED) {
             throw new SaleRuleException("La nota de venta ya está anulada");
@@ -141,8 +148,15 @@ public class SaleService {
         }
         LocalDate today = LocalDate.now(clock);
         periodGuard.assertOpen(today);
+        BigDecimal toGiveBack = sale.getPaid().subtract(sale.getRefunded());
+        if (toGiveBack.signum() > 0) {
+            var method = refund == null ? null : refund.refundMethod();
+            sale.setCancelRefundAccount(paymentService.refundAccount(method, refund == null ? null : refund.bankAccountId()));
+            sale.setCancelRefundMethod(method);
+            sale.setCancelRefund(toGiveBack);
+        }
         // A plan that was never delivered only frees its reservation.
-        for (SaleLine line : sale.getDeliveredAt() == null ? List.<SaleLine>of() : sale.getLines()) {
+        for (SaleLine line : sale.getDeliveredAt() == null ? List.<SaleLine>of() : articleLines(sale)) {
             Product product = productRepository.findById(line.getProductId())
                     .orElseThrow(() -> new ProductNotFoundException(line.getProductId()));
             saleStock.takeBack(product, line.getQuantity(), today, MovementReason.SALE_CANCELLATION,
@@ -179,7 +193,7 @@ public class SaleService {
         periodGuard.assertOpen(today);
         // Marked first so that these units no longer count as reserved.
         sale.setDeliveredAt(today);
-        for (SaleLine line : sale.getLines()) {
+        for (SaleLine line : articleLines(sale)) {
             Product product = productRepository.findByIdWithDetails(line.getProductId())
                     .orElseThrow(() -> new ProductNotFoundException(line.getProductId()));
             line.setUnitCost(saleStock.deliver(product, line.getQuantity(), today, SaleReference.of(sale.getNumber())));
@@ -191,6 +205,24 @@ public class SaleService {
     public Map<Long, Long> reservedQuantities() {
         return saleRepository.findReserved().stream().collect(Collectors.toMap(
                 SaleRepository.Reserved::getProductId, SaleRepository.Reserved::getQuantity));
+    }
+
+    private static List<SaleLine> articleLines(Sale sale) {
+        return sale.getLines().stream().filter(line -> line.getProductId() != null).toList();
+    }
+
+    /** A service written by hand: it has its own price and moves no stock. */
+    private SaleLine freeLine(SaleRequestDTO.Line request) {
+        if (request.description() == null || request.description().isBlank() || request.unitPrice() == null) {
+            throw new SaleRuleException("Una línea sin artículo necesita descripción y precio");
+        }
+        SaleLine line = new SaleLine();
+        line.setFullCode("");
+        line.setName(request.description().strip());
+        line.setQuantity(request.quantity());
+        line.setUnitPrice(request.unitPrice());
+        line.setTotal(request.unitPrice().multiply(BigDecimal.valueOf(request.quantity())));
+        return line;
     }
 
     private SaleLine newLine(Product product, int quantity) {

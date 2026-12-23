@@ -81,8 +81,17 @@ class SaleIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/sales").contentType(JSON).content(sale(5, ""))).andExpect(status().isCreated());
         Long id = jdbc.queryForObject("SELECT id FROM sales", Long.class);
 
-        mockMvc.perform(post("/sales/{id}/cancel", id)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELLED"));
+        // A paid note cannot be cancelled without saying how the money went back.
+        mockMvc.perform(post("/sales/{id}/cancel", id)).andExpect(status().isConflict());
+        mockMvc.perform(post("/sales/{id}/cancel", id).contentType(JSON).content("{\"refundMethod\":\"CASH\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancelRefund").value(75.0));
+        String today = LocalDate.now().toString();
+        mockMvc.perform(get("/reports/payments").param("from", today).param("to", today))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].amount").value(75.0))
+                .andExpect(jsonPath("$[1].amount").value(-75.0));
         assertEquals(20, stock.getStock(product.getId(), null));
         mockMvc.perform(post("/sales/{id}/cancel", id)).andExpect(status().isConflict());
         mockMvc.perform(post("/sales").contentType(JSON).content(sale(1, "")))
@@ -100,5 +109,20 @@ class SaleIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/inventory/exits").contentType(JSON).content(exit.formatted("REPAIR")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$[0].movement.documentCode").value("EMC " + YEAR + "-001"));
+    }
+
+    @Test
+    void aServiceWrittenByHandHasItsOwnPriceAndMovesNoStock() throws Exception {
+        String body = "{\"customerId\":" + customerId + ",\"saleDate\":\"" + LocalDate.now()
+                + "\",\"lines\":[{\"description\":\"Restauración de cáliz\",\"unitPrice\":180,\"quantity\":1}],"
+                + "\"payments\":[{\"method\":\"CASH\",\"amount\":180}]}";
+        mockMvc.perform(post("/sales").contentType(JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.total").value(180.0))
+                .andExpect(jsonPath("$.lines[0].name").value("Restauración de cáliz"));
+        assertEquals(20, stock.getStock(product.getId(), null));
+        mockMvc.perform(get("/sales/reserved")).andExpect(status().isOk());
+        mockMvc.perform(post("/sales").contentType(JSON).content(body.replace("\"unitPrice\":180,", "")))
+                .andExpect(status().isConflict());
     }
 }

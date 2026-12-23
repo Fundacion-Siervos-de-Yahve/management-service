@@ -72,6 +72,21 @@ public class PaymentService {
                 request.amount());
     }
 
+    /** The account money leaves from when it is given back by transfer; null for cash. */
+    public BankAccount refundAccount(PaymentMethod method, Long bankAccountId) {
+        if (method == null) {
+            throw new SaleRuleException("Indique cómo se devolvió el dinero");
+        }
+        if (method == PaymentMethod.CASH) {
+            return null;
+        }
+        if (bankAccountId == null) {
+            throw new SaleRuleException("Elija la cuenta desde la que se devolvió el dinero");
+        }
+        return bankAccountRepository.findById(bankAccountId)
+                .orElseThrow(() -> new SaleRuleException("La cuenta bancaria no existe"));
+    }
+
     @Transactional
     public void attachReceipt(Long paymentId, MultipartFile file) {
         SalePayment payment = get(paymentId);

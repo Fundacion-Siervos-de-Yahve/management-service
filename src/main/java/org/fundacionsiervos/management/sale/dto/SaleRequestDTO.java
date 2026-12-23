@@ -45,12 +45,19 @@ public record SaleRequestDTO(
         /* Deadline to pay; only for credit. */
         LocalDate dueDate
 ) {
+    /** An article ({@code productId}) or a service written by hand (description and price). */
     public record Line(
-            @NotNull(message = "El artículo es obligatorio")
             Long productId,
 
             @NotNull(message = "La cantidad es obligatoria")
             @Positive(message = "La cantidad debe ser mayor a cero")
-            Integer quantity
+            Integer quantity,
+
+            @Size(max = 150, message = "La descripción es demasiado larga")
+            String description,
+
+            @Positive(message = "El precio debe ser mayor a cero")
+            @Digits(integer = 8, fraction = 2, message = "El precio admite hasta 2 decimales")
+            BigDecimal unitPrice
     ) {}
 }
