@@ -70,4 +70,14 @@ class ReportIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/reports/sales").param("from", today).param("to", today).param("customerId", String.valueOf(UNKNOWN_ID)))
                 .andExpect(jsonPath("$.length()").value(0));
     }
+
+    @Test
+    void paymentsReceivedAreListedWithTheirNote() throws Exception {
+        String today = LocalDate.now().toString();
+        mockMvc.perform(get("/reports/payments").param("from", today).param("to", today))
+                .andExpect(jsonPath("$[0].method").value("CASH"))
+                .andExpect(jsonPath("$[0].amount").value(45.0))
+                .andExpect(jsonPath("$[0].saleNumber").value(1))
+                .andExpect(jsonPath("$[0].hasReceipt").value(false));
+    }
 }
