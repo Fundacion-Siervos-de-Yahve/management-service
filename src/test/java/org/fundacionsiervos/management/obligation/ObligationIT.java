@@ -54,4 +54,16 @@ class ObligationIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[0].paidDate").value(LocalDate.now().toString()));
         mockMvc.perform(post("/obligations/suppliers/pay").contentType(JSON).content(pay)).andExpect(status().isConflict());
     }
+
+    @Test
+    void creditNotesWithABalanceAreListedAndMarkedOverdue() throws Exception {
+        sell("\"type\":\"CREDIT\",\"dueDate\":\"" + LocalDate.now() + "\",");
+
+        mockMvc.perform(get("/obligations/receivables"))
+                .andExpect(jsonPath("$[0].customerName").value("Ana"))
+                .andExpect(jsonPath("$[0].balance").value(30.0))
+                .andExpect(jsonPath("$[0].overdue").value(false));
+        jdbc.update("UPDATE sales SET due_date = ?", LocalDate.now().minusDays(1));
+        mockMvc.perform(get("/obligations/receivables")).andExpect(jsonPath("$[0].overdue").value(true));
+    }
 }
