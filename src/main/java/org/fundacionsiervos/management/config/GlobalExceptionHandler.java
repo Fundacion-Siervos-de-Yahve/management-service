@@ -28,6 +28,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -42,10 +43,16 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     private static final String UNEXPECTED_ERROR_MESSAGE = "Ocurrió un error inesperado. Intente de nuevo";
+    private static final String BAD_CREDENTIALS_MESSAGE = "El usuario o la contraseña no son correctos";
     private static final String INVALID_REQUEST_MESSAGE = "La solicitud no es válida";
     private static final String FILE_TOO_LARGE_MESSAGE = "El archivo supera el máximo de 5 MB";
     private static final String DATA_INTEGRITY_MESSAGE =
             "La operación viola una restricción de unicidad o integridad de los datos";
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, String>> handleBadCredentials(AuthenticationException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(buildResponse(BAD_CREDENTIALS_MESSAGE));
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidationExceptions(MethodArgumentNotValidException ex) {
