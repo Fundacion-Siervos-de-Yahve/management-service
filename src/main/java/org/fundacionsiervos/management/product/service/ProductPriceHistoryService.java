@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.product.service;
 
+import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.product.dto.PriceHistoryResponseDTO;
@@ -20,6 +21,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class ProductPriceHistoryService {
+    private final Clock clock;
 
     private final ProductPriceHistoryRepository productPriceHistoryRepository;
     private final ProductRepository productRepository;
@@ -50,7 +52,7 @@ public class ProductPriceHistoryService {
                 .previousCost(product.getCurrentCostPrice())
                 .newCost(product.getCurrentCostPrice())
                 .utility(product.getUtility())
-                .updatedAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now(clock))
                 .batchId(null)
                 .build();
 
@@ -70,7 +72,7 @@ public class ProductPriceHistoryService {
                 .previousCost(oldCostPrice)
                 .newCost(product.getCurrentCostPrice())
                 .utility(product.getUtility())
-                .updatedAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now(clock))
                 .batchId(batchId)
                 .build();
 

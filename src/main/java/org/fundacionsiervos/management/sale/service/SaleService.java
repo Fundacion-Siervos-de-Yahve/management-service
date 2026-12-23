@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.sale.service;
 
+import org.fundacionsiervos.management.sale.SaleReference;
 import org.fundacionsiervos.management.common.audit.CurrentUser;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.common.code.ProductCodes;
@@ -60,10 +61,6 @@ public class SaleService {
         this.firstNumber = firstNumber;
     }
 
-    public static String reference(int number) {
-        return "N/V " + number;
-    }
-
     @Transactional(readOnly = true)
     public List<SaleResponseDTO> findAll() {
         return saleRepository.findAllWithCustomer().stream().map(SaleResponseDTO::from).toList();
@@ -109,7 +106,7 @@ public class SaleService {
             saleStock.assertAvailable(product, line.quantity());
             SaleLine saleLine = newLine(product, line.quantity());
             if (sale.getType() != SaleType.PLAN) {
-                saleLine.setUnitCost(saleStock.deliver(product, line.quantity(), request.saleDate(), reference(sale.getNumber())));
+                saleLine.setUnitCost(saleStock.deliver(product, line.quantity(), request.saleDate(), SaleReference.of(sale.getNumber())));
             }
             sale.addLine(saleLine);
         }
@@ -149,7 +146,7 @@ public class SaleService {
             Product product = productRepository.findById(line.getProductId())
                     .orElseThrow(() -> new ProductNotFoundException(line.getProductId()));
             saleStock.takeBack(product, line.getQuantity(), today, MovementReason.SALE_CANCELLATION,
-                    line.getUnitCost(), "Anulación " + reference(sale.getNumber()), null);
+                    line.getUnitCost(), "Anulación " + SaleReference.of(sale.getNumber()), null);
         }
         sale.setStatus(SaleStatus.CANCELLED);
         sale.setCancelledAt(LocalDateTime.now(clock));
@@ -185,7 +182,7 @@ public class SaleService {
         for (SaleLine line : sale.getLines()) {
             Product product = productRepository.findByIdWithDetails(line.getProductId())
                     .orElseThrow(() -> new ProductNotFoundException(line.getProductId()));
-            line.setUnitCost(saleStock.deliver(product, line.getQuantity(), today, reference(sale.getNumber())));
+            line.setUnitCost(saleStock.deliver(product, line.getQuantity(), today, SaleReference.of(sale.getNumber())));
         }
         log.info("Payment plan delivered: number={}", sale.getNumber());
     }

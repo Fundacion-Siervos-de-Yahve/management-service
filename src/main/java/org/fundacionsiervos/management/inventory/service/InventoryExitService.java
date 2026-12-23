@@ -1,6 +1,7 @@
 package org.fundacionsiervos.management.inventory.service;
 
 
+import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.inventory.dto.InventoryExitRequestDTO;
@@ -27,6 +28,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class InventoryExitService {
+    private final Clock clock;
     private final InventoryMovementRepository movementRepository;
     private final ProductRepository productRepository;
     private final SupplierRepository supplierRepository;
@@ -41,7 +43,7 @@ public class InventoryExitService {
         if (!request.reason().allows(MovementDirection.OUT) || !request.reason().isManual()) {
             throw new InvalidMovementException("El motivo " + request.reason() + " no es un motivo de egreso");
         }
-        if (request.movementDate().isAfter(LocalDate.now())) {
+        if (request.movementDate().isAfter(LocalDate.now(clock))) {
             throw new InvalidMovementException("La fecha del egreso no puede ser futura");
         }
         periodGuard.assertOpen(request.movementDate());

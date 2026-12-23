@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.report.service;
 
+import org.fundacionsiervos.management.sale.SaleReference;
 import lombok.RequiredArgsConstructor;
 import org.fundacionsiervos.management.common.code.ProductCodes;
 import org.fundacionsiervos.management.inventory.entity.InventoryMovement;
@@ -22,8 +23,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class QuitoReportService {
-    private static final String SALE_REFERENCE_MARK = "N/V ";
-
     private final InventoryMovementRepository movementRepository;
     private final SaleLineRepository saleLineRepository;
 
@@ -76,16 +75,11 @@ public class QuitoReportService {
 
     /** Sales, cancellations and returns are recognised by the note named in their reference. */
     private Integer saleNumberOf(InventoryMovement movement) {
-        String reference = movement.getReference();
         boolean fromSales = switch (movement.getReason()) {
             case SALE, SALE_CANCELLATION, CUSTOMER_RETURN -> true;
             default -> false;
         };
-        if (!fromSales || reference == null || !reference.contains(SALE_REFERENCE_MARK)) {
-            return null;
-        }
-        String number = reference.substring(reference.indexOf(SALE_REFERENCE_MARK) + SALE_REFERENCE_MARK.length()).trim();
-        return number.matches("\\d+") ? Integer.valueOf(number) : null;
+        return fromSales ? SaleReference.numberIn(movement.getReference()).orElse(null) : null;
     }
 
     private static String key(int saleNumber, Long productId) {

@@ -26,6 +26,7 @@ class ProductPriceHistoryServiceTest {
     @Mock
     private ProductPriceHistoryRepository repository;
 
+    @org.mockito.Spy java.time.Clock clock = java.time.Clock.systemDefaultZone();
     @InjectMocks
     private ProductPriceHistoryService service;
 

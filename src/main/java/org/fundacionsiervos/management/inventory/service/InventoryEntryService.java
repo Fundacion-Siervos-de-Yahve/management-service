@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.inventory.service;
 
+import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.inventory.dto.InventoryEntryRequestDTO;
@@ -28,6 +29,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class InventoryEntryService {
+    private final Clock clock;
     private static final Set<MovementReason> COST_REQUIRED = Set.of(MovementReason.PURCHASE, MovementReason.CONSIGNMENT);
 
     private final InventoryMovementRepository movementRepository;
@@ -43,7 +45,7 @@ public class InventoryEntryService {
         if (!request.reason().allows(MovementDirection.IN) || !request.reason().isManual()) {
             throw new InvalidMovementException("El motivo " + request.reason() + " no es un motivo de ingreso");
         }
-        if (request.movementDate().isAfter(LocalDate.now())) {
+        if (request.movementDate().isAfter(LocalDate.now(clock))) {
             throw new InvalidMovementException("La fecha del ingreso no puede ser futura");
         }
         periodGuard.assertOpen(request.movementDate());
