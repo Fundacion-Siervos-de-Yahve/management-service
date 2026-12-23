@@ -46,6 +46,7 @@ class InventoryEntryServiceTest {
     @Mock ProductService productService;
     @Mock org.fundacionsiervos.management.inventory.service.PeriodGuard periodGuard;
     @Mock org.fundacionsiervos.management.inventory.service.DocumentNumberService documentNumbers;
+    @org.mockito.Spy java.time.Clock clock = java.time.Clock.systemDefaultZone();
     @InjectMocks InventoryEntryService service;
 
     Supplier supplier = supplier(1L, "PR01");

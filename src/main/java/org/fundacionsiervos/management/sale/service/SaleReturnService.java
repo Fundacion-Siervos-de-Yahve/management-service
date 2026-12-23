@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.sale.service;
 
+import org.fundacionsiervos.management.sale.SaleReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.inventory.entity.MovementReason;
@@ -60,7 +61,7 @@ public class SaleReturnService {
             Product product = productRepository.findById(line.getProductId())
                     .orElseThrow(() -> new ProductNotFoundException(line.getProductId()));
             saleStock.takeBack(product, item.quantity(), date, MovementReason.CUSTOMER_RETURN, line.getUnitCost(),
-                    "Devolución " + SaleService.reference(sale.getNumber()), code);
+                    "Devolución " + SaleReference.of(sale.getNumber()), code);
             line.setReturnedQuantity(line.getReturnedQuantity() + item.quantity());
             returnedValue = returnedValue.add(line.getUnitPrice().multiply(BigDecimal.valueOf(item.quantity())));
         }

@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.inventory.controller;
 
+import java.time.Clock;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.fundacionsiervos.management.inventory.dto.*;
@@ -22,6 +23,7 @@ import java.util.List;
 @RequestMapping("/inventory")
 @RequiredArgsConstructor
 public class InventoryController {
+    private final Clock clock;
     private final InventoryEntryService entryService;
     private final InventoryExitService exitService;
     private final StockQueryService stockQueryService;
@@ -62,7 +64,7 @@ public class InventoryController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) Long supplierId,
             @RequestParam(required = false) AcquisitionType acquisitionType) {
-        return ResponseEntity.ok(stockAsOfService.getStockAsOf(date == null ? LocalDate.now() : date, supplierId, acquisitionType));
+        return ResponseEntity.ok(stockAsOfService.getStockAsOf(date == null ? LocalDate.now(clock) : date, supplierId, acquisitionType));
     }
 
     @GetMapping("/valuation")
@@ -70,6 +72,6 @@ public class InventoryController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) Long supplierId,
             @RequestParam(required = false) AcquisitionType acquisitionType) {
-        return ResponseEntity.ok(valuationService.valuate(date == null ? LocalDate.now() : date, supplierId, acquisitionType));
+        return ResponseEntity.ok(valuationService.valuate(date == null ? LocalDate.now(clock) : date, supplierId, acquisitionType));
     }
 }
