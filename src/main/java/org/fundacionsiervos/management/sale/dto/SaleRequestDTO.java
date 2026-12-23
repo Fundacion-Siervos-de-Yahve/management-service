@@ -31,7 +31,10 @@ public record SaleRequestDTO(
         BigDecimal donation,
 
         @Size(max = 500, message = "La observación es demasiado larga")
-        String notes
+        String notes,
+
+        /* Proforma this sale comes from, if any. Prices are the current ones, not the quoted ones. */
+        Long proformaId
 ) {
     public record Line(
             @NotNull(message = "El artículo es obligatorio")

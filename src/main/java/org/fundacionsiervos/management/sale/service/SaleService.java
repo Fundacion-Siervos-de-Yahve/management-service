@@ -32,17 +32,20 @@ public class SaleService {
     private final SaleRepository saleRepository;
     private final ProductRepository productRepository;
     private final CustomerService customerService;
+    private final ProformaService proformaService;
     private final SaleStockService saleStock;
     private final PeriodGuard periodGuard;
     private final Clock clock;
     private final int firstNumber;
 
     public SaleService(SaleRepository saleRepository, ProductRepository productRepository,
-                       CustomerService customerService, SaleStockService saleStock, PeriodGuard periodGuard,
+                       CustomerService customerService, ProformaService proformaService, SaleStockService saleStock,
+                       PeriodGuard periodGuard,
                        Clock clock, @Value("${app.sales.first-number:1}") int firstNumber) {
         this.saleRepository = saleRepository;
         this.productRepository = productRepository;
         this.customerService = customerService;
+        this.proformaService = proformaService;
         this.saleStock = saleStock;
         this.periodGuard = periodGuard;
         this.clock = clock;
@@ -95,6 +98,9 @@ public class SaleService {
         applyTotals(sale, request);
 
         Sale saved = saleRepository.save(sale);
+        if (request.proformaId() != null) {
+            proformaService.markConverted(request.proformaId(), saved.getId());
+        }
         log.info("Sale registered: number={}, customerId={}, total={}", saved.getNumber(), request.customerId(),
                 saved.getTotal());
         return SaleResponseDTO.from(saved);
