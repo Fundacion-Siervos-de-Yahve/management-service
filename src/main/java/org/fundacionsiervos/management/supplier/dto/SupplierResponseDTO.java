@@ -8,15 +8,19 @@ public record SupplierResponseDTO (
         Long id,
         String code,
         String name,
+        String nationalId,
+        String address,
+        String phone,
+        String notes,
         String warning
 ) {
     public static SupplierResponseDTO of(Supplier supplier) {
-        return new SupplierResponseDTO(
-                supplier.getId(),
-                supplier.getCode(),
-                supplier.getName(),
-                null
-        );
+        return of(supplier, null);
+    }
+
+    private static SupplierResponseDTO of(Supplier supplier, String warning) {
+        return new SupplierResponseDTO(supplier.getId(), supplier.getCode(), supplier.getName(), supplier.getNationalId(),
+                supplier.getAddress(), supplier.getPhone(), supplier.getNotes(), warning);
     }
 
     public static SupplierResponseDTO ofCreated(Supplier supplier, SupplierRequestDTO request) {
@@ -26,6 +30,6 @@ public record SupplierResponseDTO (
             warning = String.format(CODE_AUTO_GENERATED_WARNING, request.code());
         }
 
-        return new SupplierResponseDTO(supplier.getId(), supplier.getCode(), supplier.getName(), warning);
+        return of(supplier, warning);
     }
 }

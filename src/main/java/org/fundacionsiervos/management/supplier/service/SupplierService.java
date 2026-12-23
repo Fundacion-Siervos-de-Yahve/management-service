@@ -34,9 +34,9 @@ public class SupplierService {
     public SupplierResponseDTO createSupplier(SupplierRequestDTO supplierRequest) {
         String finalCode = generateSupplierCode(supplierRequest);
 
-        Supplier newSupplier = supplierRepository.save(
-                new Supplier(finalCode, supplierRequest.name())
-        );
+        Supplier newSupplier = new Supplier(finalCode, supplierRequest.name());
+        setContact(newSupplier, supplierRequest);
+        supplierRepository.save(newSupplier);
 
         log.info("New Supplier created {}", newSupplier.getCode());
 
@@ -81,9 +81,19 @@ public class SupplierService {
         }
 
         supplier.setName(supplierRequestDTO.name());
+        setContact(supplier, supplierRequestDTO);
         log.info("Supplier updated: id={}, code={}", id, supplier.getCode());
 
         return SupplierResponseDTO.of(supplier);
+    }
+
+    private void setContact(Supplier supplier, SupplierRequestDTO request) {
+        supplier.setContact(blankToNull(request.nationalId()), blankToNull(request.address()),
+                blankToNull(request.phone()), blankToNull(request.notes()));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     private String generateSupplierCode(SupplierRequestDTO supplierRequest) {
