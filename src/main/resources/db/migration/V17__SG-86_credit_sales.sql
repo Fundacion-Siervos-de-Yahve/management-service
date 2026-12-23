@@ -1,0 +1,3 @@
+ALTER TABLE sales
+    ADD COLUMN sale_type VARCHAR(10) NOT NULL DEFAULT 'CASH',
+    ADD COLUMN due_date DATE NULL;

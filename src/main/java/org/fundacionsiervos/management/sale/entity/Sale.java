@@ -32,6 +32,13 @@ public class Sale {
     private Customer customer;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "sale_type", nullable = false, length = 10, updatable = false)
+    private SaleType type;
+
+    @Column(name = "due_date")
+    private LocalDate dueDate;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 12)
     private SaleStatus status;
 

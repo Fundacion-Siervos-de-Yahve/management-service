@@ -5,6 +5,7 @@ import org.fundacionsiervos.management.product.entity.AcquisitionType;
 import org.fundacionsiervos.management.sale.entity.Sale;
 import org.fundacionsiervos.management.sale.entity.SaleLine;
 import org.fundacionsiervos.management.sale.entity.SaleStatus;
+import org.fundacionsiervos.management.sale.entity.SaleType;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -16,6 +17,8 @@ public record SaleResponseDTO(
         int number,
         LocalDate saleDate,
         SaleStatus status,
+        SaleType type,
+        LocalDate dueDate,
         CustomerResponseDTO customer,
         List<Line> lines,
         BigDecimal subtotal,
@@ -39,7 +42,7 @@ public record SaleResponseDTO(
     }
 
     public static SaleResponseDTO from(Sale s) {
-        return new SaleResponseDTO(s.getId(), s.getNumber(), s.getSaleDate(), s.getStatus(),
+        return new SaleResponseDTO(s.getId(), s.getNumber(), s.getSaleDate(), s.getStatus(), s.getType(), s.getDueDate(),
                 CustomerResponseDTO.from(s.getCustomer()), s.getLines().stream().map(Line::from).toList(),
                 s.getSubtotal(), s.getTransport(), s.getOther(), s.getDonation(), s.getTotal(), s.getPaid(), s.getBalance(),
                 s.getPayments().stream().map(PaymentResponseDTO::from).toList(), s.getNotes(),
