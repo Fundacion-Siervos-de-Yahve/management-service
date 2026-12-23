@@ -53,9 +53,10 @@ public class DocumentController {
 
     @GetMapping("/inventory")
     public ResponseEntity<byte[]> inventory(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                            @RequestParam(required = false) Long supplierId,
                                             @RequestParam(required = false) AcquisitionType acquisitionType,
                                             @RequestParam DocumentFormat format) {
-        return download(documentService.inventory(date, acquisitionType, format));
+        return download(documentService.inventory(date, supplierId, acquisitionType, format));
     }
 
     @GetMapping("/kardex/{productId}")

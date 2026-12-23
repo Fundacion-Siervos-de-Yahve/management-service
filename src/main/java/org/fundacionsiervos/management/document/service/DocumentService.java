@@ -89,10 +89,10 @@ public class DocumentService {
     }
 
     /** One sheet for the given modality, or one for each when none is given. */
-    public DocumentFile inventory(LocalDate date, AcquisitionType type, DocumentFormat format) {
+    public DocumentFile inventory(LocalDate date, Long supplierId, AcquisitionType type, DocumentFormat format) {
         List<AcquisitionType> types = type == null ? List.of(AcquisitionType.values()) : List.of(type);
         List<Sheet> sheets = types.stream()
-                .map(each -> InventoryAnnexDocument.build(each, date, inventoryLines(date, each)))
+                .map(each -> InventoryAnnexDocument.build(each, date, inventoryLines(date, supplierId, each)))
                 .toList();
         return file("Inventario al " + date, format, sheets);
     }
@@ -103,15 +103,15 @@ public class DocumentService {
     }
 
     /** Every article of the modality, also those with no units left. */
-    private List<InventoryAnnexDocument.Line> inventoryLines(LocalDate date, AcquisitionType type) {
-        Map<Long, BigDecimal> values = valuationService.valuate(date, null, type).suppliers().stream()
+    private List<InventoryAnnexDocument.Line> inventoryLines(LocalDate date, Long supplierId, AcquisitionType type) {
+        Map<Long, BigDecimal> values = valuationService.valuate(date, supplierId, type).suppliers().stream()
                 .flatMap(s -> s.products().stream())
                 .collect(Collectors.toMap(p -> p.productId(), p -> p.value(), BigDecimal::add));
         Map<String, String> categories = categoryRepository.findAll().stream()
                 .collect(Collectors.toMap(Category::getCode, Category::getName));
         Map<Long, BigDecimal> costs = productRepository.findAll().stream()
                 .collect(Collectors.toMap(Product::getId, Product::getCurrentCostPrice));
-        return stockAsOfService.getStockAsOf(date, null, type).suppliers().stream()
+        return stockAsOfService.getStockAsOf(date, supplierId, type).suppliers().stream()
                 .flatMap(supplier -> supplier.products().stream().map(p -> {
                     BigDecimal value = values.getOrDefault(p.productId(), BigDecimal.ZERO);
                     BigDecimal unit = p.quantity() > 0
