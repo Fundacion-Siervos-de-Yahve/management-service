@@ -17,4 +17,7 @@ public interface SaleLineRepository extends JpaRepository<SaleLine, Long> {
         ORDER BY s.deliveredAt, s.number, l.id
     """)
     List<SaleLine> findSoldByModality(@Param("type") AcquisitionType type);
+
+    @Query("SELECT l FROM SaleLine l JOIN FETCH l.sale WHERE l.acquisitionType = :type")
+    List<SaleLine> findByModality(@Param("type") AcquisitionType type);
 }
