@@ -14,6 +14,8 @@ import java.util.List;
 public interface InventoryMovementRepository extends JpaRepository<InventoryMovement, Long> {
     List<InventoryMovement> findAllByProductIdOrderByMovementDateAscIdAsc(Long productId);
 
+    List<InventoryMovement> findByDocumentCodeOrderById(String documentCode);
+
     @Query("""
         SELECT SUM(CASE WHEN m.direction = org.fundacionsiervos.management.inventory.entity.MovementDirection.IN
                         THEN m.quantity ELSE -m.quantity END)

@@ -6,6 +6,7 @@ import org.fundacionsiervos.management.category.exception.CategoryNotFoundExcept
 import org.fundacionsiervos.management.category.exception.DefaultCategoryProtectedException;
 import org.fundacionsiervos.management.common.exception.InvalidCodeException;
 import org.fundacionsiervos.management.customer.exception.CustomerAlreadyExistsException;
+import org.fundacionsiervos.management.document.service.DocumentNotFoundException;
 import org.fundacionsiervos.management.customer.exception.CustomerNotFoundException;
 import org.fundacionsiervos.management.inventory.exception.ClosedPeriodException;
 import org.fundacionsiervos.management.inventory.exception.ClosingNotFoundException;
@@ -52,6 +53,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<Map<String, String>> handleBadCredentials(AuthenticationException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(buildResponse(BAD_CREDENTIALS_MESSAGE));
+    }
+
+    @ExceptionHandler(DocumentNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleDocumentNotFound(DocumentNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(buildResponse(ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
