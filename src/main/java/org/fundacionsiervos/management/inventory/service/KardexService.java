@@ -57,7 +57,7 @@ public class KardexService {
                     .toList(),
                     m.getAcquisitionType(),
                     m.getRelatedMovement() == null ? null : m.getRelatedMovement().getId(),
-                    balance, money(balanceValue)));
+                    balance, money(balanceValue), m.getCreatedBy()));
         }
         return new KardexResponseDTO(product.getId(), product.getCode(),
                 ProductCodes.fullCode(product.getSupplier().getCode(), product.getCategory().getCode(), product.getCode()),

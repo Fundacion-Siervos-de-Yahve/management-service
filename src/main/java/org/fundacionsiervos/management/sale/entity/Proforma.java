@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.sale.entity;
 
+import org.fundacionsiervos.management.common.audit.ModifiedByUser;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,7 +16,7 @@ import java.util.List;
 @Getter
 @Setter
 @Table(name = "proformas")
-public class Proforma {
+public class Proforma extends ModifiedByUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

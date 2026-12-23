@@ -19,7 +19,9 @@ public record ProformaResponseDTO(
         BigDecimal other,
         BigDecimal total,
         String notes,
-        Long saleId
+        Long saleId,
+        String createdBy,
+        String updatedBy
 ) {
     public record Line(Long productId, String fullCode, String name, String variant, int quantity,
                        BigDecimal unitPrice, BigDecimal total) {
@@ -32,6 +34,6 @@ public record ProformaResponseDTO(
     public static ProformaResponseDTO from(Proforma p) {
         return new ProformaResponseDTO(p.getId(), "%03d-%d".formatted(p.getNumber(), p.getYear()), p.getDate(),
                 CustomerResponseDTO.from(p.getCustomer()), p.getLines().stream().map(Line::from).toList(),
-                p.getTransport(), p.getOther(), p.getTotal(), p.getNotes(), p.getSaleId());
+                p.getTransport(), p.getOther(), p.getTotal(), p.getNotes(), p.getSaleId(), p.getCreatedBy(), p.getUpdatedBy());
     }
 }

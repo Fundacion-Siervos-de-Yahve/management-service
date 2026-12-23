@@ -13,11 +13,12 @@ public record PaymentResponseDTO(
         BigDecimal amount,
         BankAccountDTO bankAccount,
         String referenceNumber,
-        String receiptName
+        String receiptName,
+        String createdBy
 ) {
     public static PaymentResponseDTO from(SalePayment p) {
         return new PaymentResponseDTO(p.getId(), p.getDate(), p.getMethod(), p.getAmount(),
                 p.getBankAccount() == null ? null : BankAccountDTO.from(p.getBankAccount()),
-                p.getReferenceNumber(), p.getReceiptName());
+                p.getReferenceNumber(), p.getReceiptName(), p.getCreatedBy());
     }
 }

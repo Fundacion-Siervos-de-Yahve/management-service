@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.sale.entity;
 
+import org.fundacionsiervos.management.common.audit.CreatedByUser;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,7 +17,7 @@ import java.util.List;
 @Getter
 @Setter
 @Table(name = "sales")
-public class Sale {
+public class Sale extends CreatedByUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -66,6 +67,9 @@ public class Sale {
 
     @Column(name = "cancelled_at")
     private LocalDateTime cancelledAt;
+
+    @Column(name = "cancelled_by", length = 50)
+    private String cancelledBy;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

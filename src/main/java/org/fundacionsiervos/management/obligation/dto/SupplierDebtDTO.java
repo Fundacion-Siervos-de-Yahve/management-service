@@ -17,5 +17,6 @@ public record SupplierDebtDTO(
         String variant,
         int quantity,
         BigDecimal amount,
-        LocalDate paidDate
+        LocalDate paidDate,
+        String paidBy
 ) {}

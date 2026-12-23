@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.sale.entity;
 
+import org.fundacionsiervos.management.common.audit.CreatedByUser;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -11,7 +12,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Table(name = "sale_returns")
-public class SaleReturn {
+public class SaleReturn extends CreatedByUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

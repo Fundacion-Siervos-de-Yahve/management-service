@@ -18,11 +18,12 @@ public record InventoryMovementResponseDTO(
         LocalDate movementDate,
         String reference,
         BigDecimal unitCost,
-        AcquisitionType acquisitionType
+        AcquisitionType acquisitionType,
+        String createdBy
 ) {
     public static InventoryMovementResponseDTO from(InventoryMovement m) {
         return new InventoryMovementResponseDTO(m.getId(), m.getDocumentCode(), m.getProduct().getId(), m.getDirection(),
                 m.getReason(), m.getQuantity(), m.getMovementDate(), m.getReference(),
-                m.getUnitCost(), m.getAcquisitionType());
+                m.getUnitCost(), m.getAcquisitionType(), m.getCreatedBy());
     }
 }

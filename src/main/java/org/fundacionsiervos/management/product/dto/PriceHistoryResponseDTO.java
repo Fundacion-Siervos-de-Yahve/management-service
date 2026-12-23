@@ -16,10 +16,11 @@ public record PriceHistoryResponseDTO(
         BigDecimal newPrice,
         BigDecimal utility,
         UUID batchId,
-        boolean initial
+        boolean initial,
+        String createdBy
 ) {
     public static PriceHistoryResponseDTO from(ProductPriceHistory h) {
         return new PriceHistoryResponseDTO(h.getId(), h.getUpdatedAt(), h.getPreviousCost(), h.getNewCost(),
-                h.getPreviousPrice(), h.getNewPrice(), h.getUtility(), h.getBatchId(), h.getBatchId() == null);
+                h.getPreviousPrice(), h.getNewPrice(), h.getUtility(), h.getBatchId(), h.getBatchId() == null, h.getCreatedBy());
     }
 }

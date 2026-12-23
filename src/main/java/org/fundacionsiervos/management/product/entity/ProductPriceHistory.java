@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.product.entity;
 
+import org.fundacionsiervos.management.common.audit.CreatedByUser;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,7 +17,7 @@ import java.util.UUID;
 @Builder
 @Table(name = "product_price_history")
 @AllArgsConstructor
-public class ProductPriceHistory {
+public class ProductPriceHistory extends CreatedByUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

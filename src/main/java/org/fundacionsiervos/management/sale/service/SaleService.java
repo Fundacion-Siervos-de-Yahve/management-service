@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.sale.service;
 
+import org.fundacionsiervos.management.common.audit.CurrentUser;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.common.code.ProductCodes;
 import org.fundacionsiervos.management.customer.service.CustomerService;
@@ -152,6 +153,7 @@ public class SaleService {
         }
         sale.setStatus(SaleStatus.CANCELLED);
         sale.setCancelledAt(LocalDateTime.now(clock));
+        sale.setCancelledBy(CurrentUser.username().orElse(null));
         log.info("Sale cancelled: number={}", sale.getNumber());
         return SaleResponseDTO.from(sale);
     }
