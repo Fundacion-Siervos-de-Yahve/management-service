@@ -14,6 +14,7 @@ import org.fundacionsiervos.management.sale.dto.SaleResponseDTO;
 import org.fundacionsiervos.management.sale.entity.Sale;
 import org.fundacionsiervos.management.sale.entity.SaleLine;
 import org.fundacionsiervos.management.sale.entity.SaleStatus;
+import org.fundacionsiervos.management.sale.entity.SaleType;
 import org.fundacionsiervos.management.sale.exception.SaleNotFoundException;
 import org.fundacionsiervos.management.sale.exception.SaleRuleException;
 import org.fundacionsiervos.management.sale.repository.SaleRepository;
@@ -89,6 +90,13 @@ public class SaleService {
         sale.setSaleDate(request.saleDate());
         sale.setCustomer(customerService.get(request.customerId()));
         sale.setStatus(SaleStatus.ACTIVE);
+        sale.setType(request.type() == null ? SaleType.CASH : request.type());
+        if (sale.getType() == SaleType.CREDIT) {
+            if (request.dueDate() == null || request.dueDate().isBefore(request.saleDate())) {
+                throw new SaleRuleException("Indique la fecha límite de pago, igual o posterior a la venta");
+            }
+            sale.setDueDate(request.dueDate());
+        }
         sale.setNotes(request.notes() == null || request.notes().isBlank() ? null : request.notes().trim());
         sale.setCreatedAt(LocalDateTime.now(clock));
 
@@ -137,7 +145,7 @@ public class SaleService {
 
     /** A cash sale is paid in full when it is made. */
     private void assertPaymentTerms(Sale sale, SaleRequestDTO request) {
-        if (sale.getBalance().signum() != 0) {
+        if (sale.getType() == SaleType.CASH && sale.getBalance().signum() != 0) {
             throw new SaleRuleException("Falta pagar $" + sale.getBalance() + " de la venta");
         }
     }

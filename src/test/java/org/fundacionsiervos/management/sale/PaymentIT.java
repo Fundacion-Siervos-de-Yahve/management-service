@@ -71,4 +71,24 @@ class PaymentIT extends AbstractIntegrationTest {
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM sales", Integer.class));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM inventory_movements", Integer.class));
     }
+
+    @Test
+    void aCreditSaleTakesTheStockNowAndIsPaidLater() throws Exception {
+        String credit = sale("[]").replace("\"payments\"", "\"type\":\"CREDIT\",\"dueDate\":\"" + LocalDate.now().plusDays(30) + "\",\"payments\"");
+        mockMvc.perform(post("/sales").contentType(JSON).content(sale("[]").replace("\"payments\"", "\"type\":\"CREDIT\",\"payments\"")))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/sales").contentType(JSON).content(credit))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.balance").value(30.0));
+        Long id = jdbc.queryForObject("SELECT id FROM sales", Long.class);
+        assertEquals(2, jdbc.queryForObject("SELECT quantity FROM inventory_movements WHERE reason = 'SALE'", Integer.class));
+
+        String pay = "{\"method\":\"CASH\",\"amount\":%d}";
+        mockMvc.perform(post("/sales/{id}/payments", id).contentType(JSON).content(pay.formatted(10)))
+                .andExpect(jsonPath("$.balance").value(20.0));
+        mockMvc.perform(post("/sales/{id}/payments", id).contentType(JSON).content(pay.formatted(21)))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/sales/{id}/payments", id).contentType(JSON).content(pay.formatted(20)))
+                .andExpect(jsonPath("$.balance").value(0.0));
+    }
 }

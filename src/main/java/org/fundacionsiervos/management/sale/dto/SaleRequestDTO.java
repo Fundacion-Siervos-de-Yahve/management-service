@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.sale.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import org.fundacionsiervos.management.sale.entity.SaleType;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,7 +37,13 @@ public record SaleRequestDTO(
         /* Proforma this sale comes from, if any. Prices are the current ones, not the quoted ones. */
         Long proformaId,
 
-        List<@Valid @NotNull(message = "El pago no puede ser nulo") PaymentRequestDTO> payments
+        List<@Valid @NotNull(message = "El pago no puede ser nulo") PaymentRequestDTO> payments,
+
+        /* CASH when omitted. */
+        SaleType type,
+
+        /* Deadline to pay; only for credit. */
+        LocalDate dueDate
 ) {
     public record Line(
             @NotNull(message = "El artículo es obligatorio")
