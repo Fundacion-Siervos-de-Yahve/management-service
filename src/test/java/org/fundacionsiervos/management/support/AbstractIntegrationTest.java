@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.mysql.MySQLContainer;
 
@@ -28,6 +29,7 @@ import java.math.BigDecimal;
  */
 @SpringBootTest(properties = "app.inventory.auto-close=false")
 @AutoConfigureMockMvc
+@WithMockUser(username = AbstractIntegrationTest.TEST_USERNAME)
 public abstract class AbstractIntegrationTest {
 
     @ServiceConnection
@@ -36,6 +38,8 @@ public abstract class AbstractIntegrationTest {
     static {
         MYSQL.start();
     }
+
+    public static final String TEST_USERNAME = "tester";
 
     /** An id that no test fixture ever creates. */
     protected static final long UNKNOWN_ID = 999_999L;
@@ -55,6 +59,7 @@ public abstract class AbstractIntegrationTest {
 
     @AfterEach
     void cleanDatabase() {
+        jdbc.execute("DELETE FROM app_users");
         jdbc.execute("DELETE FROM inventory_closings");
         jdbc.execute("DELETE FROM proformas");
         jdbc.execute("DELETE FROM sales");
