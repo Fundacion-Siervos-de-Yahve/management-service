@@ -44,6 +44,7 @@ class InventoryEntryServiceTest {
     @Mock ProductRepository products;
     @Mock SupplierRepository suppliers;
     @Mock ProductService productService;
+    @Mock org.fundacionsiervos.management.inventory.service.PeriodGuard periodGuard;
     @InjectMocks InventoryEntryService service;
 
     Supplier supplier = supplier(1L, "PR01");

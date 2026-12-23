@@ -33,6 +33,7 @@ public class InventoryEntryService {
     private final InventoryMovementRepository movementRepository;
     private final ProductRepository productRepository;
     private final SupplierRepository supplierRepository;
+    private final PeriodGuard periodGuard;
     private final ProductService productService;
 
     /** All lines are saved in one transaction: any failure rolls everything back. */
@@ -44,6 +45,7 @@ public class InventoryEntryService {
         if (request.movementDate().isAfter(LocalDate.now())) {
             throw new InvalidMovementException("La fecha del ingreso no puede ser futura");
         }
+        periodGuard.assertOpen(request.movementDate());
         if (!supplierRepository.existsById(request.supplierId())) {
             throw new SupplierNotFoundException(request.supplierId());
         }

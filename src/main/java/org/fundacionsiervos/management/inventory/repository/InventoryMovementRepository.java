@@ -90,4 +90,8 @@ public interface InventoryMovementRepository extends JpaRepository<InventoryMove
     List<InventoryMovement> findForValuation(@Param("asOf") LocalDate asOf,
                                              @Param("supplierId") Long supplierId,
                                              @Param("acquisitionType") AcquisitionType acquisitionType);
+
+    /** When the first movement was recorded, regardless of the date it was given. */
+    @Query("SELECT MIN(m.createdAt) FROM InventoryMovement m")
+    java.time.LocalDateTime findFirstRecordedAt();
 }

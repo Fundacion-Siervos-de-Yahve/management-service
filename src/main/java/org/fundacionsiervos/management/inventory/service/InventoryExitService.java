@@ -30,6 +30,7 @@ public class InventoryExitService {
     private final InventoryMovementRepository movementRepository;
     private final ProductRepository productRepository;
     private final SupplierRepository supplierRepository;
+    private final PeriodGuard periodGuard;
     private final StockService stockService;
 
     /** One transaction: if any line would leave a negative balance on any date, nothing is saved. */
@@ -41,6 +42,7 @@ public class InventoryExitService {
         if (request.movementDate().isAfter(LocalDate.now())) {
             throw new InvalidMovementException("La fecha del egreso no puede ser futura");
         }
+        periodGuard.assertOpen(request.movementDate());
         if (!supplierRepository.existsById(request.supplierId())) {
             throw new SupplierNotFoundException(request.supplierId());
         }
