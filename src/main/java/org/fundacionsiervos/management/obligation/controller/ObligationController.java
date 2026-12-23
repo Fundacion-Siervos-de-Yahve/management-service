@@ -3,6 +3,8 @@ package org.fundacionsiervos.management.obligation.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.fundacionsiervos.management.obligation.dto.PaySupplierRequestDTO;
+import org.fundacionsiervos.management.obligation.dto.ReceivableDTO;
+import org.fundacionsiervos.management.obligation.service.ReceivableService;
 import org.fundacionsiervos.management.obligation.dto.SupplierDebtDTO;
 import org.fundacionsiervos.management.obligation.service.SupplierDebtService;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +17,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ObligationController {
     private final SupplierDebtService supplierDebtService;
+    private final ReceivableService receivableService;
 
     @GetMapping("/suppliers")
     public List<SupplierDebtDTO> supplierDebts(@RequestParam(defaultValue = "false") boolean includePaid) {
@@ -25,5 +28,10 @@ public class ObligationController {
     public ResponseEntity<Void> paySuppliers(@Valid @RequestBody PaySupplierRequestDTO request) {
         supplierDebtService.pay(request.lineIds(), request.date());
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/receivables")
+    public List<ReceivableDTO> receivables() {
+        return receivableService.findAll();
     }
 }
