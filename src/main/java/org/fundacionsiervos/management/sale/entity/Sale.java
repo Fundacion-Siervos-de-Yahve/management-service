@@ -63,6 +63,19 @@ public class Sale {
     @OrderBy("id")
     private List<SaleLine> lines = new ArrayList<>();
 
+    @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL)
+    @OrderBy("id")
+    private List<SalePayment> payments = new ArrayList<>();
+
+    public BigDecimal getPaid() {
+        return payments.stream().map(SalePayment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** What the customer still owes. */
+    public BigDecimal getBalance() {
+        return total.subtract(getPaid());
+    }
+
     public void addLine(SaleLine line) {
         line.setSale(this);
         lines.add(line);

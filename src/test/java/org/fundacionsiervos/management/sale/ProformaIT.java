@@ -63,7 +63,7 @@ class ProformaIT extends AbstractIntegrationTest {
                 .andExpect(status().isCreated());
         jdbc.update("UPDATE products SET current_sale_price = 20 WHERE id = ?", product.getId());
         String sale = "{\"customerId\":" + customerId + ",\"saleDate\":\"" + LocalDate.now() + "\",\"proformaId\":" + id
-                + ",\"lines\":[{\"productId\":" + product.getId() + ",\"quantity\":2}]}";
+                + ",\"payments\":[{\"method\":\"CASH\",\"amount\":40}],\"lines\":[{\"productId\":" + product.getId() + ",\"quantity\":2}]}";
 
         mockMvc.perform(post("/sales").contentType(JSON).content(sale))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value(40.0));

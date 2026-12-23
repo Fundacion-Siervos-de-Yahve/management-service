@@ -45,12 +45,13 @@ class SaleIT extends AbstractIntegrationTest {
 
     private String sale(int quantity, String extra) {
         return "{\"customerId\":" + customerId + ",\"saleDate\":\"" + LocalDate.now() + "\",\"lines\":[{\"productId\":"
-                + product.getId() + ",\"quantity\":" + quantity + "}]" + extra + "}";
+                + product.getId() + ",\"quantity\":" + quantity + "}]" + extra
+                + (extra.contains("payments") ? "" : ",\"payments\":[{\"method\":\"CASH\",\"amount\":" + (15 * quantity) + "}]") + "}";
     }
 
     @Test
     void usesThePvpAddsTheExtrasAndTakesTheStockWithItsPepsCost() throws Exception {
-        mockMvc.perform(post("/sales").contentType(JSON).content(sale(12, ",\"transport\":3,\"donation\":2,\"other\":1")))
+        mockMvc.perform(post("/sales").contentType(JSON).content(sale(12, ",\"transport\":3,\"donation\":2,\"other\":1,\"payments\":[{\"method\":\"CASH\",\"amount\":186}]")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.number").value(1))
                 .andExpect(jsonPath("$.lines[0].unitPrice").value(15.0))
