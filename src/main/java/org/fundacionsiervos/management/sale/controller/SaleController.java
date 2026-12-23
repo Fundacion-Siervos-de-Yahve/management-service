@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/sales")
@@ -21,6 +22,12 @@ public class SaleController {
     @GetMapping
     public List<SaleResponseDTO> findAll() {
         return saleService.findAll();
+    }
+
+    /** Units reserved by payment plans, by article id. */
+    @GetMapping("/reserved")
+    public Map<Long, Long> reserved() {
+        return saleService.reservedQuantities();
     }
 
     @GetMapping("/{id}")

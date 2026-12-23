@@ -14,6 +14,7 @@ import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.exception.InvalidProductIdsException;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.product.repository.ProductRepository;
+import org.fundacionsiervos.management.sale.repository.SaleRepository;
 import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
 import org.fundacionsiervos.management.supplier.repository.SupplierRepository;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,7 @@ public class InventoryExitService {
     private final PeriodGuard periodGuard;
     private final DocumentNumberService documentNumbers;
     private final StockService stockService;
+    private final SaleRepository saleRepository;
 
     /** One transaction: if any line would leave a negative balance on any date, nothing is saved. */
     @Transactional
@@ -85,6 +87,10 @@ public class InventoryExitService {
 
             Balances.assertNeverNegative(
                     movementRepository.findAllByProductIdOrderByMovementDateAscIdAsc(product.getId()), request.movementDate());
+            long reserved = saleRepository.reservedQuantity(product.getId());
+            if (stockService.getStock(product.getId(), null) < reserved) {
+                throw new InvalidMovementException("Hay " + reserved + " unidades reservadas en planes de pago");
+            }
             return new InventoryExitResponseDTO(InventoryMovementResponseDTO.from(saved),
                     previous, stockService.getStock(product.getId(), null));
         }).toList();

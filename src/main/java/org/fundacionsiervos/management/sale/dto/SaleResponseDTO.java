@@ -19,6 +19,7 @@ public record SaleResponseDTO(
         SaleStatus status,
         SaleType type,
         LocalDate dueDate,
+        LocalDate deliveredAt,
         CustomerResponseDTO customer,
         List<Line> lines,
         BigDecimal subtotal,
@@ -42,7 +43,7 @@ public record SaleResponseDTO(
     }
 
     public static SaleResponseDTO from(Sale s) {
-        return new SaleResponseDTO(s.getId(), s.getNumber(), s.getSaleDate(), s.getStatus(), s.getType(), s.getDueDate(),
+        return new SaleResponseDTO(s.getId(), s.getNumber(), s.getSaleDate(), s.getStatus(), s.getType(), s.getDueDate(), s.getDeliveredAt(),
                 CustomerResponseDTO.from(s.getCustomer()), s.getLines().stream().map(Line::from).toList(),
                 s.getSubtotal(), s.getTransport(), s.getOther(), s.getDonation(), s.getTotal(), s.getPaid(), s.getBalance(),
                 s.getPayments().stream().map(PaymentResponseDTO::from).toList(), s.getNotes(),

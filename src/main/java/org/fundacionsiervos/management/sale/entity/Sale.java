@@ -38,6 +38,10 @@ public class Sale {
     @Column(name = "due_date")
     private LocalDate dueDate;
 
+    /** Day the units left the stock. */
+    @Column(name = "delivered_at")
+    private LocalDate deliveredAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 12)
     private SaleStatus status;

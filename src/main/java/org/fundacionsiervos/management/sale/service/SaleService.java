@@ -27,6 +27,8 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -91,7 +93,7 @@ public class SaleService {
         sale.setCustomer(customerService.get(request.customerId()));
         sale.setStatus(SaleStatus.ACTIVE);
         sale.setType(request.type() == null ? SaleType.CASH : request.type());
-        if (sale.getType() == SaleType.CREDIT) {
+        if (sale.getType() != SaleType.CASH) {
             if (request.dueDate() == null || request.dueDate().isBefore(request.saleDate())) {
                 throw new SaleRuleException("Indique la fecha límite de pago, igual o posterior a la venta");
             }
@@ -103,9 +105,15 @@ public class SaleService {
         for (SaleRequestDTO.Line line : request.lines()) {
             Product product = productRepository.findByIdWithDetails(line.productId())
                     .orElseThrow(() -> new ProductNotFoundException(line.productId()));
+            saleStock.assertAvailable(product, line.quantity());
             SaleLine saleLine = newLine(product, line.quantity());
-            saleLine.setUnitCost(saleStock.deliver(product, line.quantity(), request.saleDate(), reference(sale.getNumber())));
+            if (sale.getType() != SaleType.PLAN) {
+                saleLine.setUnitCost(saleStock.deliver(product, line.quantity(), request.saleDate(), reference(sale.getNumber())));
+            }
             sale.addLine(saleLine);
+        }
+        if (sale.getType() != SaleType.PLAN) {
+            sale.setDeliveredAt(request.saleDate());
         }
         applyTotals(sale, request);
 
@@ -114,6 +122,7 @@ public class SaleService {
             request.payments().forEach(payment -> paymentService.register(saved, payment, saved.getSaleDate()));
         }
         assertPaymentTerms(saved, request);
+        deliverIfPaid(saved);
         if (request.proformaId() != null) {
             proformaService.markConverted(request.proformaId(), saved.getId());
         }
@@ -131,7 +140,8 @@ public class SaleService {
         }
         LocalDate today = LocalDate.now(clock);
         periodGuard.assertOpen(today);
-        for (SaleLine line : sale.getLines()) {
+        // A plan that was never delivered only frees its reservation.
+        for (SaleLine line : sale.getDeliveredAt() == null ? List.<SaleLine>of() : sale.getLines()) {
             Product product = productRepository.findById(line.getProductId())
                     .orElseThrow(() -> new ProductNotFoundException(line.getProductId()));
             saleStock.takeBack(product, line.getQuantity(), today, MovementReason.SALE_CANCELLATION,
@@ -154,7 +164,31 @@ public class SaleService {
     public SaleResponseDTO addPayment(Long id, PaymentRequestDTO request) {
         Sale sale = get(id);
         paymentService.register(sale, request, LocalDate.now(clock));
+        deliverIfPaid(sale);
         return SaleResponseDTO.from(sale);
+    }
+
+    /** A payment plan hands over its goods as soon as nothing is owed. */
+    private void deliverIfPaid(Sale sale) {
+        if (sale.getDeliveredAt() != null || sale.getBalance().signum() != 0) {
+            return;
+        }
+        LocalDate today = LocalDate.now(clock);
+        periodGuard.assertOpen(today);
+        // Marked first so that these units no longer count as reserved.
+        sale.setDeliveredAt(today);
+        for (SaleLine line : sale.getLines()) {
+            Product product = productRepository.findByIdWithDetails(line.getProductId())
+                    .orElseThrow(() -> new ProductNotFoundException(line.getProductId()));
+            line.setUnitCost(saleStock.deliver(product, line.getQuantity(), today, reference(sale.getNumber())));
+        }
+        log.info("Payment plan delivered: number={}", sale.getNumber());
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Long> reservedQuantities() {
+        return saleRepository.findReserved().stream().collect(Collectors.toMap(
+                SaleRepository.Reserved::getProductId, SaleRepository.Reserved::getQuantity));
     }
 
     private SaleLine newLine(Product product, int quantity) {

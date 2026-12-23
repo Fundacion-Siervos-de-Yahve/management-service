@@ -91,4 +91,43 @@ class PaymentIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/sales/{id}/payments", id).contentType(JSON).content(pay.formatted(20)))
                 .andExpect(jsonPath("$.balance").value(0.0));
     }
+
+    @Test
+    void aPlanReservesTheUnitsAndDeliversWhenPaidInFull() throws Exception {
+        String plan = sale("[{\"method\":\"CASH\",\"amount\":10}]").replace("\"payments\"",
+                "\"type\":\"PLAN\",\"dueDate\":\"" + LocalDate.now().plusDays(30) + "\",\"payments\"");
+        mockMvc.perform(post("/sales").contentType(JSON).content(plan))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.deliveredAt").doesNotExist())
+                .andExpect(jsonPath("$.balance").value(20.0));
+        Long id = jdbc.queryForObject("SELECT id FROM sales", Long.class);
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM inventory_movements WHERE reason = 'SALE'", Integer.class));
+        mockMvc.perform(get("/sales/reserved")).andExpect(jsonPath("$." + product.getId()).value(2));
+        // 9 in stock, 2 reserved: only 7 can be sold or taken out
+        mockMvc.perform(post("/sales").contentType(JSON).content(sale("[{\"method\":\"CASH\",\"amount\":120}]").replace("\"quantity\":2", "\"quantity\":8")))
+                .andExpect(status().isConflict());
+        Long supplierId = jdbc.queryForObject("SELECT supplier_id FROM products WHERE id = " + product.getId(), Long.class);
+        mockMvc.perform(post("/inventory/exits").contentType(JSON).content("{\"supplierId\":" + supplierId
+                        + ",\"reason\":\"REPAIR\",\"movementDate\":\"" + LocalDate.now() + "\",\"lines\":[{\"productId\":"
+                        + product.getId() + ",\"quantity\":8}]}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/sales/{id}/payments", id).contentType(JSON).content("{\"method\":\"CASH\",\"amount\":20}"))
+                .andExpect(jsonPath("$.deliveredAt").value(LocalDate.now().toString()))
+                .andExpect(jsonPath("$.lines[0].unitCost").value(5.0));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM inventory_movements WHERE reason = 'SALE'", Integer.class));
+    }
+
+    @Test
+    void cancellingAnUndeliveredPlanOnlyFreesTheReservation() throws Exception {
+        String plan = sale("[]").replace("\"payments\"",
+                "\"type\":\"PLAN\",\"dueDate\":\"" + LocalDate.now().plusDays(30) + "\",\"payments\"");
+        mockMvc.perform(post("/sales").contentType(JSON).content(plan)).andExpect(status().isCreated());
+        Long id = jdbc.queryForObject("SELECT id FROM sales", Long.class);
+
+        mockMvc.perform(post("/sales/{id}/cancel", id)).andExpect(status().isOk());
+
+        mockMvc.perform(get("/sales/reserved")).andExpect(jsonPath("$." + product.getId()).doesNotExist());
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM inventory_movements", Integer.class));
+    }
 }
