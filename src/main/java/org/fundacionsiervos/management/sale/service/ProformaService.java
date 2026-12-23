@@ -83,6 +83,9 @@ public class ProformaService {
         proforma.setCustomer(customerService.get(request.customerId()));
         proforma.getLines().clear();
         for (SaleRequestDTO.Line line : request.lines()) {
+            if (line.productId() == null) {
+                throw new SaleRuleException("La proforma solo admite artículos");
+            }
             Product product = productRepository.findByIdWithDetails(line.productId())
                     .orElseThrow(() -> new ProductNotFoundException(line.productId()));
             ProformaLine item = new ProformaLine();
