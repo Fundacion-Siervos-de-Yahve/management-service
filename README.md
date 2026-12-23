@@ -12,12 +12,18 @@ The OpenAPI documentation automatically detects and displays all available endpo
 ---
 
 ## Users and login
-Every endpoint needs a logged-in user (except `/auth/login` and the API description). All users have the same permissions.
+Every endpoint needs a logged-in user (except `/auth/login` and the API description). `/users` and `/changes` are for administrators.
 
 Set the first users in `.env`; only the ones that do not exist yet are created on start:
 
 ```bash
 APP_INITIAL_USERS="maria:María Pérez:a-long-password;juan:Juan Vera:another-password"
+```
+
+Administrators use the same format in `APP_ADMIN_USERS`; an existing user listed there is promoted. They manage users and see the change history.
+
+```bash
+APP_ADMIN_USERS="admin:Administrador:a-long-password"
 ```
 
 * The format is `username:Full name:password`, separated by `;`. A password may contain `:` but not `;`.
@@ -32,6 +38,13 @@ curl -b cookies.txt http://localhost:8055/v1/management/suppliers
 
 * Behind HTTPS, set `SESSION_COOKIE_SECURE=true`. The session lasts `SESSION_TIMEOUT` (12h) without activity.
 * The frontend and the API must be on the same site (the cookie is `SameSite=Strict`).
+
+---
+
+## Printed documents
+`/documents/*?format=PDF|XLSX` builds the sales note, proforma, stock entry and exit, sales sheets, Quito report, inventory annex and kardex. Each one is described once in `document/service` and written as Excel (Apache POI) and PDF (openhtmltopdf), so both match. Fonts (Carlito and Liberation Sans, open licences) and the logo are in `src/main/resources/documents`.
+
+To look at samples: `DOCUMENT_SAMPLES=/some/folder ./gradlew test --tests '*DocumentIT' --rerun-tasks`.
 
 ---
 

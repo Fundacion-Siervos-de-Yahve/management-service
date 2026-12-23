@@ -16,6 +16,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.YearMonth;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -51,6 +52,10 @@ class DocumentIT extends AbstractIntegrationTest {
     }
 
     private String check(String name, String url, Object... variables) throws Exception {
+        return check(name, 1, url, variables);
+    }
+
+    private String check(String name, int pages, String url, Object... variables) throws Exception {
         byte[] pdf = mockMvc.perform(get(url, variables).param("format", "PDF")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
         byte[] xlsx = mockMvc.perform(get(url, variables).param("format", "XLSX")).andExpect(status().isOk())
@@ -58,7 +63,7 @@ class DocumentIT extends AbstractIntegrationTest {
         WorkbookFactory.create(new ByteArrayInputStream(xlsx)).close();
         String folder = System.getenv("DOCUMENT_SAMPLES");
         try (PDDocument document = Loader.loadPDF(pdf)) {
-            assertEquals(1, document.getNumberOfPages(), name);
+            assertEquals(pages, document.getNumberOfPages(), name);
             if (folder != null) {
                 Files.write(Path.of(folder, name + ".pdf"), pdf);
                 Files.write(Path.of(folder, name + ".xlsx"), xlsx);
@@ -84,5 +89,15 @@ class DocumentIT extends AbstractIntegrationTest {
         String code = jdbc.queryForObject("SELECT document_code FROM inventory_movements WHERE direction = 'IN'", String.class);
         String entry = check("ingreso", "/documents/movements?code={code}", code);
         assertEquals(2, entry.split("INGRESO DE MERCADERIA", -1).length - 1);
+    }
+
+    @Test
+    void reportsInventoryAnnexAndKardex() throws Exception {
+        String today = LocalDate.now().toString();
+        String sales = check("ventas", 4, "/documents/sales-report?from={from}&to={to}", today, today);
+        assertTrue(sales.contains("Luis Prueba"));
+        assertTrue(check("quito", "/documents/quito-report?period={p}", YearMonth.now().toString()).contains("REPORTE DE VENTAS"));
+        assertTrue(check("anexo", "/documents/inventory?date={date}&acquisitionType=GYE_COMPRADA", today).contains("PR050121"));
+        assertTrue(check("kardex", "/documents/kardex/{id}", product.getId()).contains("Método PEPS"));
     }
 }
