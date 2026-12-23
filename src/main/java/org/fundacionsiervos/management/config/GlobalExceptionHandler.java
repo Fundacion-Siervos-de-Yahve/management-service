@@ -31,6 +31,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -42,6 +43,7 @@ import java.util.Map;
 public class GlobalExceptionHandler {
     private static final String UNEXPECTED_ERROR_MESSAGE = "Ocurrió un error inesperado. Intente de nuevo";
     private static final String INVALID_REQUEST_MESSAGE = "La solicitud no es válida";
+    private static final String FILE_TOO_LARGE_MESSAGE = "El archivo supera el máximo de 5 MB";
     private static final String DATA_INTEGRITY_MESSAGE =
             "La operación viola una restricción de unicidad o integridad de los datos";
 
@@ -128,6 +130,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidQuitoModalityException.class)
     public ResponseEntity<Map<String, String>> handleInvalidQuitoModality(InvalidQuitoModalityException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> handleFileTooLarge(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(FILE_TOO_LARGE_MESSAGE));
     }
 
     @ExceptionHandler(ProformaNotFoundException.class)

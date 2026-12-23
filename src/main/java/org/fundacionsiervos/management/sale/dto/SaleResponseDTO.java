@@ -23,6 +23,9 @@ public record SaleResponseDTO(
         BigDecimal other,
         BigDecimal donation,
         BigDecimal total,
+        BigDecimal paid,
+        BigDecimal balance,
+        List<PaymentResponseDTO> payments,
         String notes,
         LocalDateTime cancelledAt
 ) {
@@ -38,7 +41,8 @@ public record SaleResponseDTO(
     public static SaleResponseDTO from(Sale s) {
         return new SaleResponseDTO(s.getId(), s.getNumber(), s.getSaleDate(), s.getStatus(),
                 CustomerResponseDTO.from(s.getCustomer()), s.getLines().stream().map(Line::from).toList(),
-                s.getSubtotal(), s.getTransport(), s.getOther(), s.getDonation(), s.getTotal(), s.getNotes(),
+                s.getSubtotal(), s.getTransport(), s.getOther(), s.getDonation(), s.getTotal(), s.getPaid(), s.getBalance(),
+                s.getPayments().stream().map(PaymentResponseDTO::from).toList(), s.getNotes(),
                 s.getCancelledAt());
     }
 }

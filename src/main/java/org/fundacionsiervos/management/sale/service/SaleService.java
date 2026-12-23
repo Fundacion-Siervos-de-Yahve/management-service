@@ -8,6 +8,7 @@ import org.fundacionsiervos.management.inventory.service.PeriodGuard;
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.product.exception.ProductNotFoundException;
 import org.fundacionsiervos.management.product.repository.ProductRepository;
+import org.fundacionsiervos.management.sale.dto.PaymentRequestDTO;
 import org.fundacionsiervos.management.sale.dto.SaleRequestDTO;
 import org.fundacionsiervos.management.sale.dto.SaleResponseDTO;
 import org.fundacionsiervos.management.sale.entity.Sale;
@@ -33,6 +34,7 @@ public class SaleService {
     private final ProductRepository productRepository;
     private final CustomerService customerService;
     private final ProformaService proformaService;
+    private final PaymentService paymentService;
     private final SaleStockService saleStock;
     private final PeriodGuard periodGuard;
     private final Clock clock;
@@ -40,12 +42,14 @@ public class SaleService {
 
     public SaleService(SaleRepository saleRepository, ProductRepository productRepository,
                        CustomerService customerService, ProformaService proformaService, SaleStockService saleStock,
+                       PaymentService paymentService,
                        PeriodGuard periodGuard,
                        Clock clock, @Value("${app.sales.first-number:1}") int firstNumber) {
         this.saleRepository = saleRepository;
         this.productRepository = productRepository;
         this.customerService = customerService;
         this.proformaService = proformaService;
+        this.paymentService = paymentService;
         this.saleStock = saleStock;
         this.periodGuard = periodGuard;
         this.clock = clock;
@@ -98,6 +102,10 @@ public class SaleService {
         applyTotals(sale, request);
 
         Sale saved = saleRepository.save(sale);
+        if (request.payments() != null) {
+            request.payments().forEach(payment -> paymentService.register(saved, payment, saved.getSaleDate()));
+        }
+        assertPaymentTerms(saved, request);
         if (request.proformaId() != null) {
             proformaService.markConverted(request.proformaId(), saved.getId());
         }
@@ -124,6 +132,20 @@ public class SaleService {
         sale.setStatus(SaleStatus.CANCELLED);
         sale.setCancelledAt(LocalDateTime.now(clock));
         log.info("Sale cancelled: number={}", sale.getNumber());
+        return SaleResponseDTO.from(sale);
+    }
+
+    /** A cash sale is paid in full when it is made. */
+    private void assertPaymentTerms(Sale sale, SaleRequestDTO request) {
+        if (sale.getBalance().signum() != 0) {
+            throw new SaleRuleException("Falta pagar $" + sale.getBalance() + " de la venta");
+        }
+    }
+
+    @Transactional
+    public SaleResponseDTO addPayment(Long id, PaymentRequestDTO request) {
+        Sale sale = get(id);
+        paymentService.register(sale, request, LocalDate.now(clock));
         return SaleResponseDTO.from(sale);
     }
 

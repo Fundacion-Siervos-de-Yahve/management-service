@@ -34,7 +34,9 @@ public record SaleRequestDTO(
         String notes,
 
         /* Proforma this sale comes from, if any. Prices are the current ones, not the quoted ones. */
-        Long proformaId
+        Long proformaId,
+
+        List<@Valid @NotNull(message = "El pago no puede ser nulo") PaymentRequestDTO> payments
 ) {
     public record Line(
             @NotNull(message = "El artículo es obligatorio")

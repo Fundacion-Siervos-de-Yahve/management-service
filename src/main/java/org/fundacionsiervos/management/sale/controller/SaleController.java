@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.sale.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.fundacionsiervos.management.sale.dto.PaymentRequestDTO;
 import org.fundacionsiervos.management.sale.dto.SaleRequestDTO;
 import org.fundacionsiervos.management.sale.dto.SaleResponseDTO;
 import org.fundacionsiervos.management.sale.service.SaleService;
@@ -30,6 +31,11 @@ public class SaleController {
     @PostMapping
     public ResponseEntity<SaleResponseDTO> create(@Valid @RequestBody SaleRequestDTO request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(saleService.create(request));
+    }
+
+    @PostMapping("/{id}/payments")
+    public SaleResponseDTO addPayment(@PathVariable Long id, @Valid @RequestBody PaymentRequestDTO request) {
+        return saleService.addPayment(id, request);
     }
 
     @PostMapping("/{id}/cancel")
