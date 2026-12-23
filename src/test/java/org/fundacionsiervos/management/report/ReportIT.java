@@ -61,4 +61,13 @@ class ReportIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$[0].quantity").value(3))
                 .andExpect(jsonPath("$[0].totalSale").value(45.0));
     }
+
+    @Test
+    void salesReportCanBeLimitedToOneCustomer() throws Exception {
+        String today = LocalDate.now().toString();
+        mockMvc.perform(get("/reports/sales").param("from", today).param("to", today).param("customerId", customerId.toString()))
+                .andExpect(jsonPath("$.length()").value(1));
+        mockMvc.perform(get("/reports/sales").param("from", today).param("to", today).param("customerId", String.valueOf(UNKNOWN_ID)))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
 }

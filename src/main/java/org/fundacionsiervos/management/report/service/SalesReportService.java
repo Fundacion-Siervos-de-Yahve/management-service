@@ -18,8 +18,9 @@ public class SalesReportService {
 
     /** What left the shop between two days in valid sales. */
     @Transactional(readOnly = true)
-    public List<SoldLineDTO> sold(LocalDate from, LocalDate to) {
+    public List<SoldLineDTO> sold(LocalDate from, LocalDate to, Long customerId) {
         return saleLineRepository.findDelivered(from, to).stream()
+                .filter(line -> customerId == null || line.getSale().getCustomer().getId().equals(customerId))
                 .filter(line -> line.getQuantity() > line.getReturnedQuantity())
                 .map(this::toDto)
                 .toList();

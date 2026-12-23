@@ -26,7 +26,8 @@ public class ReportController {
 
     @GetMapping("/sales")
     public List<SoldLineDTO> sales(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return salesReportService.sold(from, to);
+                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                   @RequestParam(required = false) Long customerId) {
+        return salesReportService.sold(from, to, customerId);
     }
 }
