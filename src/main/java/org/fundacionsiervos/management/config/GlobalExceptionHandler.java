@@ -18,6 +18,8 @@ import org.fundacionsiervos.management.product.exception.InvalidQuitoModalityExc
 import org.fundacionsiervos.management.product.exception.ProductNameAlreadyExistsException;
 import org.fundacionsiervos.management.supplier.exception.QuitoSupplierProtectedException;
 import org.fundacionsiervos.management.supplier.exception.SupplierCodeAlreadyExistsException;
+import org.fundacionsiervos.management.sale.exception.SaleNotFoundException;
+import org.fundacionsiervos.management.sale.exception.SaleRuleException;
 import org.fundacionsiervos.management.supplier.exception.SupplierNotFoundException;
 import org.slf4j.MDC;
 import org.springframework.beans.TypeMismatchException;
@@ -125,6 +127,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidQuitoModalityException.class)
     public ResponseEntity<Map<String, String>> handleInvalidQuitoModality(InvalidQuitoModalityException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(SaleNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleSaleNotFound(SaleNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(SaleRuleException.class)
+    public ResponseEntity<Map<String, String>> handleSaleRule(SaleRuleException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(ex.getMessage()));
     }
 
     @ExceptionHandler(CustomerNotFoundException.class)

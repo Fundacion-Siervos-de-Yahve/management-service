@@ -1,0 +1,39 @@
+package org.fundacionsiervos.management.sale.controller;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.fundacionsiervos.management.sale.dto.SaleRequestDTO;
+import org.fundacionsiervos.management.sale.dto.SaleResponseDTO;
+import org.fundacionsiervos.management.sale.service.SaleService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/sales")
+@RequiredArgsConstructor
+public class SaleController {
+    private final SaleService saleService;
+
+    @GetMapping
+    public List<SaleResponseDTO> findAll() {
+        return saleService.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public SaleResponseDTO findById(@PathVariable Long id) {
+        return saleService.findById(id);
+    }
+
+    @PostMapping
+    public ResponseEntity<SaleResponseDTO> create(@Valid @RequestBody SaleRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(saleService.create(request));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public SaleResponseDTO cancel(@PathVariable Long id) {
+        return saleService.cancel(id);
+    }
+}

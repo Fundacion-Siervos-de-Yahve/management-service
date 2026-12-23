@@ -1,6 +1,5 @@
 package org.fundacionsiervos.management.inventory.service;
 
-import static org.fundacionsiervos.management.inventory.InventoryConstants.INITIAL_BALANCE;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,12 +30,13 @@ public class InventoryExitService {
     private final ProductRepository productRepository;
     private final SupplierRepository supplierRepository;
     private final PeriodGuard periodGuard;
+    private final DocumentNumberService documentNumbers;
     private final StockService stockService;
 
     /** One transaction: if any line would leave a negative balance on any date, nothing is saved. */
     @Transactional
     public List<InventoryExitResponseDTO> registerExit(InventoryExitRequestDTO request) {
-        if (!request.reason().allows(MovementDirection.OUT)) {
+        if (!request.reason().allows(MovementDirection.OUT) || !request.reason().isManual()) {
             throw new InvalidMovementException("El motivo " + request.reason() + " no es un motivo de egreso");
         }
         if (request.movementDate().isAfter(LocalDate.now())) {
@@ -49,6 +49,7 @@ public class InventoryExitService {
         String reference = request.reference() == null || request.reference().isBlank()
                 ? null : request.reference().trim();
 
+        String documentCode = documentNumbers.next(DocumentNumberService.EXIT_PREFIX, request.movementDate());
         MovementLinesValidator.assertNoRepeatedProducts(request.lines().stream().map(l -> l.productId()).toList());
 
         log.debug("Registering exit: supplierId={}, reason={}, date={}, lines={}",
@@ -78,10 +79,12 @@ public class InventoryExitService {
                     .quantity(line.quantity())
                     .movementDate(request.movementDate())
                     .reference(reference)
+                    .documentCode(documentCode)
                     .relatedMovement(related)
                     .build());
 
-            assertNoNegativeBalance(product.getId(), request.movementDate());
+            Balances.assertNeverNegative(
+                    movementRepository.findAllByProductIdOrderByMovementDateAscIdAsc(product.getId()), request.movementDate());
             return new InventoryExitResponseDTO(InventoryMovementResponseDTO.from(saved),
                     previous, stockService.getStock(product.getId(), null));
         }).toList();
@@ -89,17 +92,5 @@ public class InventoryExitService {
         log.info("Exit registered: supplierId={}, reason={}, date={}, lines={}",
                 request.supplierId(), request.reason(), request.movementDate(), created.size());
         return created;
-    }
-
-    private void assertNoNegativeBalance(Long productId, LocalDate from) {
-        int balance = INITIAL_BALANCE;
-        for (InventoryMovement m : movementRepository.findAllByProductIdOrderByMovementDateAscIdAsc(productId)) {
-            balance += m.getDirection() == MovementDirection.IN ? m.getQuantity() : -m.getQuantity();
-            if (balance < 0 && !m.getMovementDate().isBefore(from)) {
-                log.warn("Insufficient stock: productId={}, exit date={}", productId, from);
-                throw new InvalidMovementException("Existencias insuficientes: el saldo quedaría en " + balance
-                        + " el " + m.getMovementDate());
-            }
-        }
     }
 }

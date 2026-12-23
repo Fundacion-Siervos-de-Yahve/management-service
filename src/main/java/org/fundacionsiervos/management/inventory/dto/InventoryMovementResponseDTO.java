@@ -10,6 +10,7 @@ import java.time.LocalDate;
 
 public record InventoryMovementResponseDTO(
         Long id,
+        String documentCode,
         Long productId,
         MovementDirection direction,
         MovementReason reason,
@@ -20,7 +21,7 @@ public record InventoryMovementResponseDTO(
         AcquisitionType acquisitionType
 ) {
     public static InventoryMovementResponseDTO from(InventoryMovement m) {
-        return new InventoryMovementResponseDTO(m.getId(), m.getProduct().getId(), m.getDirection(),
+        return new InventoryMovementResponseDTO(m.getId(), m.getDocumentCode(), m.getProduct().getId(), m.getDirection(),
                 m.getReason(), m.getQuantity(), m.getMovementDate(), m.getReference(),
                 m.getUnitCost(), m.getAcquisitionType());
     }

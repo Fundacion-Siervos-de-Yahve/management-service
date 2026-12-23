@@ -1,0 +1,44 @@
+package org.fundacionsiervos.management.sale.dto;
+
+import org.fundacionsiervos.management.customer.dto.CustomerResponseDTO;
+import org.fundacionsiervos.management.product.entity.AcquisitionType;
+import org.fundacionsiervos.management.sale.entity.Sale;
+import org.fundacionsiervos.management.sale.entity.SaleLine;
+import org.fundacionsiervos.management.sale.entity.SaleStatus;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+public record SaleResponseDTO(
+        Long id,
+        int number,
+        LocalDate saleDate,
+        SaleStatus status,
+        CustomerResponseDTO customer,
+        List<Line> lines,
+        BigDecimal subtotal,
+        BigDecimal transport,
+        BigDecimal other,
+        BigDecimal donation,
+        BigDecimal total,
+        String notes,
+        LocalDateTime cancelledAt
+) {
+    public record Line(Long id, Long productId, String fullCode, String name, String variant,
+                       AcquisitionType acquisitionType, int quantity, BigDecimal unitPrice, BigDecimal unitCost,
+                       BigDecimal total) {
+        static Line from(SaleLine l) {
+            return new Line(l.getId(), l.getProductId(), l.getFullCode(), l.getName(), l.getVariant(),
+                    l.getAcquisitionType(), l.getQuantity(), l.getUnitPrice(), l.getUnitCost(), l.getTotal());
+        }
+    }
+
+    public static SaleResponseDTO from(Sale s) {
+        return new SaleResponseDTO(s.getId(), s.getNumber(), s.getSaleDate(), s.getStatus(),
+                CustomerResponseDTO.from(s.getCustomer()), s.getLines().stream().map(Line::from).toList(),
+                s.getSubtotal(), s.getTransport(), s.getOther(), s.getDonation(), s.getTotal(), s.getNotes(),
+                s.getCancelledAt());
+    }
+}

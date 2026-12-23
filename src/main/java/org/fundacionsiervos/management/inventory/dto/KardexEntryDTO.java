@@ -19,6 +19,7 @@ import java.util.List;
  */
 public record KardexEntryDTO(
         Long movementId,
+        String documentCode,
         LocalDate movementDate,
         MovementDirection direction,
         MovementReason reason,

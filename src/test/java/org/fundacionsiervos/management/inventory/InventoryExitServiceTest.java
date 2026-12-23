@@ -40,6 +40,7 @@ class InventoryExitServiceTest {
     @Mock SupplierRepository suppliers;
     @Mock StockService stock;
     @Mock org.fundacionsiervos.management.inventory.service.PeriodGuard periodGuard;
+    @Mock org.fundacionsiervos.management.inventory.service.DocumentNumberService documentNumbers;
     @InjectMocks InventoryExitService service;
 
     Product product = product(10L, "01", null, "15.00", "10.00", AcquisitionType.GYE_COMPRADA,
