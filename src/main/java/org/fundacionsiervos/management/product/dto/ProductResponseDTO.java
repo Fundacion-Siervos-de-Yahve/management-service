@@ -20,7 +20,9 @@ public record ProductResponseDTO(
         AcquisitionType acquisitionType,
         SupplierSummary supplier,
         CategorySummary category,
-        String warning
+        String warning,
+        String createdBy,
+        String updatedBy
 ) {
     public record SupplierSummary(Long id, String code, String name) {}
     public record CategorySummary(Long id, String code, String name) {}
@@ -46,7 +48,9 @@ public record ProductResponseDTO(
                 product.getAcquisitionType(),
                 new SupplierSummary(supplier.getId(), supplier.getCode(), supplier.getName()),
                 new CategorySummary(category.getId(), category.getCode(), category.getName()),
-                warning
+                warning,
+                product.getCreatedBy(),
+                product.getUpdatedBy()
         );
     }
 }

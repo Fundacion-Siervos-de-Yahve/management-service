@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.inventory.entity;
 
+import org.fundacionsiervos.management.common.audit.CreatedByUser;
 import static org.fundacionsiervos.management.inventory.InventoryConstants.REFERENCE_MAX_LENGTH;
 
 import jakarta.persistence.*;
@@ -16,7 +17,7 @@ import java.time.LocalDateTime;
 @Entity
 @Getter
 @Table(name = "inventory_movements")
-public class InventoryMovement {
+public class InventoryMovement extends CreatedByUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

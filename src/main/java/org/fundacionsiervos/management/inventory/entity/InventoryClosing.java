@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.inventory.entity;
 
+import org.fundacionsiervos.management.common.audit.CreatedByUser;
 import jakarta.persistence.*;
 import lombok.Getter;
 
@@ -13,7 +14,7 @@ import java.util.List;
 @Entity
 @Getter
 @Table(name = "inventory_closings")
-public class InventoryClosing {
+public class InventoryClosing extends CreatedByUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

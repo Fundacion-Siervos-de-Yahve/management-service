@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.product.entity;
 
+import org.fundacionsiervos.management.common.audit.ModifiedByUser;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,7 +17,7 @@ import java.math.BigDecimal;
 @Builder
 @Table(name = "products")
 @AllArgsConstructor
-public class Product {
+public class Product extends ModifiedByUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

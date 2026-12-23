@@ -32,7 +32,8 @@ public record KardexEntryDTO(
         AcquisitionType acquisitionType,
         Long relatedMovementId,
         int balance,
-        BigDecimal balanceValue
+        BigDecimal balanceValue,
+        String createdBy
 ) {
     public record LotConsumptionDTO(Long lotMovementId, int quantity, BigDecimal unitCost, BigDecimal totalCost) {}
 }

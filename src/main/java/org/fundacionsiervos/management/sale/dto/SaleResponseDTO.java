@@ -32,7 +32,9 @@ public record SaleResponseDTO(
         List<PaymentResponseDTO> payments,
         List<Return> returns,
         String notes,
-        LocalDateTime cancelledAt
+        LocalDateTime cancelledAt,
+        String createdBy,
+        String cancelledBy
 ) {
     public record Line(Long id, Long productId, String fullCode, String name, String variant,
                        AcquisitionType acquisitionType, int quantity, BigDecimal unitPrice, BigDecimal unitCost,
@@ -44,7 +46,7 @@ public record SaleResponseDTO(
         }
     }
 
-    public record Return(Long id, LocalDate date, BigDecimal returnedValue, BigDecimal refund, String notes) {}
+    public record Return(Long id, LocalDate date, BigDecimal returnedValue, BigDecimal refund, String notes, String createdBy) {}
 
     public static SaleResponseDTO from(Sale s) {
         return new SaleResponseDTO(s.getId(), s.getNumber(), s.getSaleDate(), s.getStatus(), s.getType(), s.getDueDate(), s.getDeliveredAt(),
@@ -52,7 +54,7 @@ public record SaleResponseDTO(
                 s.getSubtotal(), s.getTransport(), s.getOther(), s.getDonation(), s.getTotal(), s.getPaid(), s.getBalance(),
                 s.getPayments().stream().map(PaymentResponseDTO::from).toList(),
                 s.getReturns().stream().map(r -> new Return(r.getId(), r.getDate(), r.getReturnedValue(), r.getRefund(),
-                        r.getNotes())).toList(), s.getNotes(),
-                s.getCancelledAt());
+                        r.getNotes(), r.getCreatedBy())).toList(), s.getNotes(),
+                s.getCancelledAt(), s.getCreatedBy(), s.getCancelledBy());
     }
 }

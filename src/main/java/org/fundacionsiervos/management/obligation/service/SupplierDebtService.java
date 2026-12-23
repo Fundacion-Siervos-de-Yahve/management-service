@@ -1,5 +1,6 @@
 package org.fundacionsiervos.management.obligation.service;
 
+import org.fundacionsiervos.management.common.audit.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.obligation.dto.SupplierDebtDTO;
@@ -57,6 +58,7 @@ public class SupplierDebtService {
                 throw new SaleRuleException("Esa obligación ya está pagada");
             }
             line.setSupplierPaidDate(day);
+            line.setSupplierPaidBy(CurrentUser.username().orElse(null));
         }
         log.info("Supplier debts paid: lines={}, date={}", lineIds, day);
     }
@@ -67,6 +69,6 @@ public class SupplierDebtService {
         return new SupplierDebtDTO(line.getId(), product.getSupplier().getId(), product.getSupplier().getCode(),
                 product.getSupplier().getName(), line.getSale().getId(), line.getSale().getNumber(),
                 line.getSale().getDeliveredAt(), line.getFullCode(), line.getName(), line.getVariant(), quantity,
-                unitCost.multiply(BigDecimal.valueOf(quantity)), line.getSupplierPaidDate());
+                unitCost.multiply(BigDecimal.valueOf(quantity)), line.getSupplierPaidDate(), line.getSupplierPaidBy());
     }
 }

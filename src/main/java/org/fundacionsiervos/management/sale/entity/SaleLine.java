@@ -55,4 +55,7 @@ public class SaleLine {
 
     @Column(name = "supplier_paid_date")
     private java.time.LocalDate supplierPaidDate;
+
+    @Column(name = "supplier_paid_by", length = 50)
+    private String supplierPaidBy;
 }

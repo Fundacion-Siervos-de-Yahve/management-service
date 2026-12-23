@@ -13,10 +13,11 @@ public record ClosingSummaryDTO(
         LocalDateTime closedAt,
         boolean automatic,
         long totalQuantity,
-        BigDecimal totalValue
+        BigDecimal totalValue,
+        String createdBy
 ) {
     public static ClosingSummaryDTO from(InventoryClosing c) {
         return new ClosingSummaryDTO(c.getId(), c.getPeriod(), c.getClosingDate(), c.getClosedAt(),
-                c.isAutomatic(), c.getTotalQuantity(), c.getTotalValue());
+                c.isAutomatic(), c.getTotalQuantity(), c.getTotalValue(), c.getCreatedBy());
     }
 }
