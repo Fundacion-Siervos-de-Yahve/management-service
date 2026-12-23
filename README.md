@@ -41,6 +41,20 @@ curl -b cookies.txt http://localhost:8055/v1/management/suppliers
 
 ---
 
+## Numbering
+To continue the paper books, set in `.env` before saving the first document:
+
+```bash
+SALES_FIRST_NUMBER=726     # next sales note
+NUMBERING_YEAR=2026        # year the three values below apply to; later years start at 1
+FIRST_ENTRY_NUMBER=88      # IMC 26-088
+FIRST_EXIT_NUMBER=14       # EMC 26-014
+```
+
+`FIRST_PROFORMA_NUMBER` works the same way. Once a document exists, its sequence continues from the database.
+
+---
+
 ## Printed documents
 `/documents/*?format=PDF|XLSX` builds the sales note, proforma, stock entry and exit, sales sheets, Quito report, inventory annex and kardex. Each one is described once in `document/service` and written as Excel (Apache POI) and PDF (openhtmltopdf), so both match. Fonts (Carlito and Liberation Sans, open licences) and the logo are in `src/main/resources/documents`.
 

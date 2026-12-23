@@ -70,6 +70,17 @@ public class UserAdminService {
         log.info("Password changed: '{}'", user.getUsername());
     }
 
+    /** Anyone changes their own password, proving they know the current one. */
+    @Transactional
+    public void changeOwnPassword(String username, String currentPassword, String password) {
+        AppUser user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UserRuleException("El usuario no existe"));
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new UserRuleException("La contraseña actual no es correcta");
+        }
+        changePassword(user.getId(), password);
+    }
+
     private AppUser get(Long id) {
         return userRepository.findById(id).orElseThrow(() -> new UserRuleException("El usuario no existe"));
     }

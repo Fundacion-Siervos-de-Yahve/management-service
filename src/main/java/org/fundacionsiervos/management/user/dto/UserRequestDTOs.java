@@ -40,6 +40,15 @@ public final class UserRequestDTOs {
             boolean active
     ) {}
 
+    public record OwnPassword(
+            @NotBlank(message = "Escriba su contraseña actual")
+            String currentPassword,
+
+            @NotNull(message = "Escriba la contraseña nueva")
+            @Size(min = PASSWORD_MIN, max = PASSWORD_MAX, message = PASSWORD_LENGTH)
+            String password
+    ) {}
+
     public record Password(
             @NotNull(message = "Escriba la contraseña")
             @Size(min = PASSWORD_MIN, max = PASSWORD_MAX, message = PASSWORD_LENGTH)
