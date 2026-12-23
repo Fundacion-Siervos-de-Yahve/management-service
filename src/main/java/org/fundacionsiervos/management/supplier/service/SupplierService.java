@@ -1,5 +1,8 @@
 package org.fundacionsiervos.management.supplier.service;
 
+import org.fundacionsiervos.management.change.service.Snapshots;
+import org.fundacionsiervos.management.change.service.ChangeLogger;
+import org.fundacionsiervos.management.change.entity.ChangedEntity;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.common.code.CodeGenerator;
 import org.fundacionsiervos.management.supplier.component.SupplierCodeFormatter;
@@ -23,11 +26,14 @@ public class SupplierService {
     private final SupplierRepository supplierRepository;
     private final SupplierCodeFormatter supplierCodeFormatter;
     private final CodeGenerator codeGenerator;
+    private final ChangeLogger changeLogger;
 
-    public SupplierService(SupplierRepository supplierRepository, SupplierCodeFormatter supplierCodeFormatter, CodeGenerator codeGenerator) {
+    public SupplierService(SupplierRepository supplierRepository, SupplierCodeFormatter supplierCodeFormatter, CodeGenerator codeGenerator,
+                           ChangeLogger changeLogger) {
         this.supplierRepository = supplierRepository;
         this.supplierCodeFormatter = supplierCodeFormatter;
         this.codeGenerator = codeGenerator;
+        this.changeLogger = changeLogger;
     }
 
     @Transactional
@@ -37,6 +43,7 @@ public class SupplierService {
         Supplier newSupplier = new Supplier(finalCode, supplierRequest.name());
         setContact(newSupplier, supplierRequest);
         supplierRepository.save(newSupplier);
+        changeLogger.created(ChangedEntity.SUPPLIER, newSupplier.getId(), newSupplier.getName());
 
         log.info("New Supplier created {}", newSupplier.getCode());
 
@@ -69,6 +76,7 @@ public class SupplierService {
             throw new QuitoSupplierProtectedException();
         }
 
+        var before = Snapshots.of(supplier);
         if (supplierRequestDTO.hasCode()) {
             String requestedCode = supplierRequestDTO.code();
 
@@ -82,6 +90,7 @@ public class SupplierService {
 
         supplier.setName(supplierRequestDTO.name());
         setContact(supplier, supplierRequestDTO);
+        changeLogger.changed(ChangedEntity.SUPPLIER, id, supplier.getName(), before, Snapshots.of(supplier));
         log.info("Supplier updated: id={}, code={}", id, supplier.getCode());
 
         return SupplierResponseDTO.of(supplier);

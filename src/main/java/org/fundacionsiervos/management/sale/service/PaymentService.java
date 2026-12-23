@@ -1,5 +1,7 @@
 package org.fundacionsiervos.management.sale.service;
 
+import org.fundacionsiervos.management.change.service.ChangeLogger;
+import org.fundacionsiervos.management.change.entity.ChangedEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.sale.dto.BankAccountDTO;
@@ -33,6 +35,7 @@ public class PaymentService {
     private final SalePaymentRepository paymentRepository;
     private final PaymentReceiptRepository receiptRepository;
     private final Clock clock;
+    private final ChangeLogger changeLogger;
 
     @Transactional(readOnly = true)
     public List<BankAccountDTO> bankAccounts() {
@@ -98,6 +101,8 @@ public class PaymentService {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        changeLogger.action(ChangedEntity.RECEIPT, paymentId, "Nota de venta " + payment.getSale().getNumber(),
+                payment.getReceiptName() == null ? "Comprobante adjuntado" : "Comprobante reemplazado");
         String name = file.getOriginalFilename() == null ? "comprobante" : file.getOriginalFilename();
         payment.setReceiptName(name.length() > RECEIPT_NAME_MAX ? name.substring(name.length() - RECEIPT_NAME_MAX) : name);
         payment.setReceiptType(file.getContentType());

@@ -35,6 +35,7 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       SERVER_PORT: 8055
       APP_INITIAL_USERS: ${APP_INITIAL_USERS:-}
+      APP_ADMIN_USERS: ${APP_ADMIN_USERS:-}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       TZ: ${TZ:-America/Guayaquil}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:4200,http://localhost:5173}

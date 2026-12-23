@@ -53,7 +53,7 @@ public class AuthController {
 
     private UserResponseDTO user(String username) {
         return userRepository.findByUsername(username)
-                .map(u -> new UserResponseDTO(u.getUsername(), u.getFullName()))
+                .map(UserResponseDTO::from)
                 .orElseThrow();
     }
 }

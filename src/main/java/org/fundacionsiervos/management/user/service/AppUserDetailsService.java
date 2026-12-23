@@ -16,7 +16,8 @@ public class AppUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) {
         return userRepository.findByUsername(username)
-                .map(user -> User.withUsername(user.getUsername()).password(user.getPasswordHash()).build())
+                .map(user -> User.withUsername(user.getUsername()).password(user.getPasswordHash())
+                        .roles(user.getRole().name()).disabled(!user.isActive()).build())
                 .orElseThrow(() -> new UsernameNotFoundException("Unknown user"));
     }
 }

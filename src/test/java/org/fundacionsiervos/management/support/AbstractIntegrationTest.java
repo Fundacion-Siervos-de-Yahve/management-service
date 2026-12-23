@@ -60,6 +60,7 @@ public abstract class AbstractIntegrationTest {
     @AfterEach
     void cleanDatabase() {
         jdbc.execute("DELETE FROM app_users");
+        jdbc.execute("DELETE FROM change_log");
         jdbc.execute("DELETE FROM supplier_credit_uses");
         jdbc.execute("DELETE FROM inventory_closings");
         jdbc.execute("DELETE FROM proformas");

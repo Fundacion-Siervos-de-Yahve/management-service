@@ -49,6 +49,8 @@ app:
   security:
     # username:Full name:password, separated by ';'. Only missing users are created.
     initial-users: ${APP_INITIAL_USERS:}
+    # Same format. These are administrators; an existing user listed here is promoted.
+    admin-users: ${APP_ADMIN_USERS:}
   cors:
     # Comma-separated list of frontend origins (Angular dev server, React dev server)
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:3000}

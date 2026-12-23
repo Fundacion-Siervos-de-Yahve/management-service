@@ -1,0 +1,5 @@
+ALTER TABLE app_users
+    ADD COLUMN role VARCHAR(10) NOT NULL DEFAULT 'USER',
+    ADD COLUMN active BOOLEAN NOT NULL DEFAULT TRUE;
+
+UPDATE app_users SET role = 'ADMIN' WHERE username = 'admin';
