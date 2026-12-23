@@ -2,7 +2,9 @@ package org.fundacionsiervos.management.obligation.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.fundacionsiervos.management.obligation.dto.ConsignedStockDTO;
 import org.fundacionsiervos.management.obligation.dto.PaySupplierRequestDTO;
+import org.fundacionsiervos.management.obligation.service.ConsignedStockService;
 import org.fundacionsiervos.management.obligation.dto.PendingSummaryDTO;
 import org.fundacionsiervos.management.obligation.service.PendingSummaryService;
 import org.fundacionsiervos.management.obligation.dto.ReceivableDTO;
@@ -21,6 +23,7 @@ public class ObligationController {
     private final SupplierDebtService supplierDebtService;
     private final ReceivableService receivableService;
     private final PendingSummaryService pendingSummaryService;
+    private final ConsignedStockService consignedStockService;
 
     @GetMapping("/suppliers")
     public List<SupplierDebtDTO> supplierDebts(@RequestParam(defaultValue = "false") boolean includePaid) {
@@ -41,5 +44,10 @@ public class ObligationController {
     @GetMapping("/summary")
     public PendingSummaryDTO summary() {
         return pendingSummaryService.summary();
+    }
+
+    @GetMapping("/consigned")
+    public List<ConsignedStockDTO> consigned() {
+        return consignedStockService.findAll();
     }
 }

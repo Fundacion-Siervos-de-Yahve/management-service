@@ -79,4 +79,14 @@ class ObligationIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.dueSoon.length()").value(1))
                 .andExpect(jsonPath("$.overdue.length()").value(0));
     }
+
+    @Test
+    void unsoldConsignedGoodsAreListedWithTheirCostAndAge() throws Exception {
+        sell("\"payments\":[{\"method\":\"CASH\",\"amount\":30}],");
+
+        mockMvc.perform(get("/obligations/consigned"))
+                .andExpect(jsonPath("$[0].quantity").value(7))
+                .andExpect(jsonPath("$[0].value").value(35.0))
+                .andExpect(jsonPath("$[0].since").value(LocalDate.now().toString()));
+    }
 }
