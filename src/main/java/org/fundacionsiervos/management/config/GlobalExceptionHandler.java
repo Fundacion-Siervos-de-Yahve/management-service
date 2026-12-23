@@ -5,6 +5,8 @@ import org.fundacionsiervos.management.category.exception.CategoryCodeAlreadyExi
 import org.fundacionsiervos.management.category.exception.CategoryNotFoundException;
 import org.fundacionsiervos.management.category.exception.DefaultCategoryProtectedException;
 import org.fundacionsiervos.management.common.exception.InvalidCodeException;
+import org.fundacionsiervos.management.customer.exception.CustomerAlreadyExistsException;
+import org.fundacionsiervos.management.customer.exception.CustomerNotFoundException;
 import org.fundacionsiervos.management.inventory.exception.ClosedPeriodException;
 import org.fundacionsiervos.management.inventory.exception.ClosingNotFoundException;
 import org.fundacionsiervos.management.inventory.exception.InvalidMovementException;
@@ -123,6 +125,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidQuitoModalityException.class)
     public ResponseEntity<Map<String, String>> handleInvalidQuitoModality(InvalidQuitoModalityException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(CustomerNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleCustomerNotFound(CustomerNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(CustomerAlreadyExistsException.class)
+    public ResponseEntity<Map<String, String>> handleCustomerAlreadyExists(CustomerAlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(ex.getMessage()));
     }
 
     @ExceptionHandler(ClosedPeriodException.class)
