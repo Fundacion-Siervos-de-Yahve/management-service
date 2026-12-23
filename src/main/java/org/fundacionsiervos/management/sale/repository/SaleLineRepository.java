@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface SaleLineRepository extends JpaRepository<SaleLine, Long> {
@@ -20,4 +21,12 @@ public interface SaleLineRepository extends JpaRepository<SaleLine, Long> {
 
     @Query("SELECT l FROM SaleLine l JOIN FETCH l.sale WHERE l.acquisitionType = :type")
     List<SaleLine> findByModality(@Param("type") AcquisitionType type);
+
+    @Query("""
+        SELECT l FROM SaleLine l JOIN FETCH l.sale s JOIN FETCH s.customer
+        WHERE s.deliveredAt BETWEEN :from AND :to
+          AND s.status = org.fundacionsiervos.management.sale.entity.SaleStatus.ACTIVE
+        ORDER BY s.number, l.id
+    """)
+    List<SaleLine> findDelivered(@Param("from") LocalDate from, @Param("to") LocalDate to);
 }

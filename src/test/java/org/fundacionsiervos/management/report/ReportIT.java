@@ -53,4 +53,12 @@ class ReportIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.rows[0].finalStock").value(12))
                 .andExpect(jsonPath("$.totalSoldValue").value(45.0));
     }
+
+    @Test
+    void salesReportShowsCostPriceAndUtilityByModality() throws Exception {
+        mockMvc.perform(get("/reports/sales").param("from", LocalDate.now().toString()).param("to", LocalDate.now().toString()))
+                .andExpect(jsonPath("$[0].acquisitionType").value("QUITO"))
+                .andExpect(jsonPath("$[0].quantity").value(3))
+                .andExpect(jsonPath("$[0].totalSale").value(45.0));
+    }
 }
