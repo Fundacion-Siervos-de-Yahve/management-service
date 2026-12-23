@@ -130,4 +130,26 @@ class PaymentIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/sales/reserved")).andExpect(jsonPath("$." + product.getId()).doesNotExist());
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM inventory_movements", Integer.class));
     }
+
+    @Test
+    void aReturnPutsUnitsBackAtTheirCostLowersTheDebtAndBlocksCancelling() throws Exception {
+        String credit = sale("[{\"method\":\"CASH\",\"amount\":10}]").replace("\"payments\"",
+                "\"type\":\"CREDIT\",\"dueDate\":\"" + LocalDate.now().plusDays(30) + "\",\"payments\"");
+        mockMvc.perform(post("/sales").contentType(JSON).content(credit)).andExpect(status().isCreated());
+        Long id = jdbc.queryForObject("SELECT id FROM sales", Long.class);
+        Long lineId = jdbc.queryForObject("SELECT id FROM sale_lines", Long.class);
+        String back = "{\"date\":\"" + LocalDate.now() + "\",\"refund\":%d,\"lines\":[{\"lineId\":" + lineId + ",\"quantity\":%d}]}";
+
+        mockMvc.perform(post("/sales/{id}/returns", id).contentType(JSON).content(back.formatted(0, 3)))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/sales/{id}/returns", id).contentType(JSON).content(back.formatted(11, 1)))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/sales/{id}/returns", id).contentType(JSON).content(back.formatted(0, 1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[0].returnedQuantity").value(1))
+                .andExpect(jsonPath("$.balance").value(5.0));
+
+        assertEquals(5.0, jdbc.queryForObject("SELECT unit_cost FROM inventory_movements WHERE reason = 'CUSTOMER_RETURN'", Double.class));
+        mockMvc.perform(post("/sales/{id}/cancel", id)).andExpect(status().isConflict());
+    }
 }

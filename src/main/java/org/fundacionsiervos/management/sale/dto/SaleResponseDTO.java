@@ -30,23 +30,29 @@ public record SaleResponseDTO(
         BigDecimal paid,
         BigDecimal balance,
         List<PaymentResponseDTO> payments,
+        List<Return> returns,
         String notes,
         LocalDateTime cancelledAt
 ) {
     public record Line(Long id, Long productId, String fullCode, String name, String variant,
                        AcquisitionType acquisitionType, int quantity, BigDecimal unitPrice, BigDecimal unitCost,
-                       BigDecimal total) {
+                       BigDecimal total, int returnedQuantity) {
         static Line from(SaleLine l) {
             return new Line(l.getId(), l.getProductId(), l.getFullCode(), l.getName(), l.getVariant(),
-                    l.getAcquisitionType(), l.getQuantity(), l.getUnitPrice(), l.getUnitCost(), l.getTotal());
+                    l.getAcquisitionType(), l.getQuantity(), l.getUnitPrice(), l.getUnitCost(), l.getTotal(),
+                    l.getReturnedQuantity());
         }
     }
+
+    public record Return(Long id, LocalDate date, BigDecimal returnedValue, BigDecimal refund, String notes) {}
 
     public static SaleResponseDTO from(Sale s) {
         return new SaleResponseDTO(s.getId(), s.getNumber(), s.getSaleDate(), s.getStatus(), s.getType(), s.getDueDate(), s.getDeliveredAt(),
                 CustomerResponseDTO.from(s.getCustomer()), s.getLines().stream().map(Line::from).toList(),
                 s.getSubtotal(), s.getTransport(), s.getOther(), s.getDonation(), s.getTotal(), s.getPaid(), s.getBalance(),
-                s.getPayments().stream().map(PaymentResponseDTO::from).toList(), s.getNotes(),
+                s.getPayments().stream().map(PaymentResponseDTO::from).toList(),
+                s.getReturns().stream().map(r -> new Return(r.getId(), r.getDate(), r.getReturnedValue(), r.getRefund(),
+                        r.getNotes())).toList(), s.getNotes(),
                 s.getCancelledAt());
     }
 }
