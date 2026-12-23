@@ -10,6 +10,7 @@ import org.fundacionsiervos.management.inventory.service.StockService;
 import org.fundacionsiervos.management.inventory.valuation.PepsCalculator;
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.sale.exception.SaleRuleException;
+import org.fundacionsiervos.management.sale.repository.SaleRepository;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -26,17 +27,18 @@ public class SaleStockService {
     private final InventoryMovementRepository movementRepository;
     private final StockService stockService;
     private final PepsCalculator pepsCalculator;
+    private final SaleRepository saleRepository;
 
+    /** Free units: stock minus what payment plans have reserved. */
     public void assertAvailable(Product product, int quantity) {
-        int stock = stockService.getStock(product.getId(), null);
-        if (quantity > stock) {
-            throw new SaleRuleException("Solo hay " + stock + " unidades de " + describe(product));
+        long available = stockService.getStock(product.getId(), null) - saleRepository.reservedQuantity(product.getId());
+        if (quantity > available) {
+            throw new SaleRuleException("Solo hay " + available + " unidades de " + describe(product));
         }
     }
 
     /** Takes the units out of the stock and returns their PEPS unit cost. */
     public BigDecimal deliver(Product product, int quantity, LocalDate date, String reference) {
-        assertAvailable(product, quantity);
         InventoryMovement exit = movementRepository.save(InventoryMovement.builder()
                 .product(product)
                 .direction(MovementDirection.OUT)
