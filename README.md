@@ -11,6 +11,30 @@ The OpenAPI documentation automatically detects and displays all available endpo
 
 ---
 
+## Users and login
+Every endpoint needs a logged-in user (except `/auth/login` and the API description). All users have the same permissions.
+
+Set the first users in `.env`; only the ones that do not exist yet are created on start:
+
+```bash
+APP_INITIAL_USERS="maria:María Pérez:a-long-password;juan:Juan Vera:another-password"
+```
+
+* The format is `username:Full name:password`, separated by `;`. A password may contain `:` but not `;`.
+* Changing the password in `.env` does **not** change an existing user.
+* Scripts log in first and reuse the session cookie:
+
+```bash
+curl -c cookies.txt -H 'Content-Type: application/json' \
+  -d '{"username":"maria","password":"a-long-password"}' http://localhost:8055/v1/management/auth/login
+curl -b cookies.txt http://localhost:8055/v1/management/suppliers
+```
+
+* Behind HTTPS, set `SESSION_COOKIE_SECURE=true`. The session lasts `SESSION_TIMEOUT` (12h) without activity.
+* The frontend and the API must be on the same site (the cookie is `SameSite=Strict`).
+
+---
+
 ## Running the tests
 
 ### Prerequisites
@@ -29,7 +53,7 @@ The OpenAPI documentation automatically detects and displays all available endpo
 ### Conventions
 * Unit tests use Mockito and live next to the class they cover (`*Test`).
 * Integration tests extend `support/AbstractIntegrationTest` (`*IT`), share one container for the whole run, and clean every table after each test.
-* Tests describe the **desired** business behavior. While SG-36 defects are unfixed, some tests are expected to fail.
+* Tests describe the **desired** business behavior.
 
 ---
 
