@@ -53,6 +53,10 @@ public class InventoryMovement {
     @JoinColumn(name = "related_movement_id", updatable = false)
     private InventoryMovement relatedMovement;
 
+    /** IMC (entries) or EMC (exits) + 2-digit year + sequence; sales are identified by their N/V instead. */
+    @Column(name = "document_code", length = 20, updatable = false)
+    private String documentCode;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -62,7 +66,7 @@ public class InventoryMovement {
     private InventoryMovement(Product product, MovementDirection direction, MovementReason reason,
                               Integer quantity, LocalDate movementDate, String reference,
                               BigDecimal unitCost, AcquisitionType acquisitionType,
-                              InventoryMovement relatedMovement) {
+                              InventoryMovement relatedMovement, String documentCode) {
         if (reason != null && direction != null && !reason.allows(direction)) {
             throw new IllegalArgumentException("El motivo " + reason + " no admite la dirección " + direction);
         }
@@ -77,6 +81,7 @@ public class InventoryMovement {
         this.acquisitionType = acquisitionType != null || product == null
                 ? acquisitionType : product.getAcquisitionType();
         this.relatedMovement = relatedMovement;
+        this.documentCode = documentCode;
         this.createdAt = LocalDateTime.now();
     }
 }

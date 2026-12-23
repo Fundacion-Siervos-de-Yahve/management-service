@@ -1,0 +1,70 @@
+package org.fundacionsiervos.management.sale.entity;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+import org.fundacionsiervos.management.customer.entity.Customer;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+/** A sales note (N/V). It is not edited: a wrong one is cancelled. */
+@Entity
+@Getter
+@Setter
+@Table(name = "sales")
+public class Sale {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, updatable = false)
+    private int number;
+
+    @Column(name = "sale_date", nullable = false, updatable = false)
+    private LocalDate saleDate;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "customer_id", nullable = false, updatable = false)
+    private Customer customer;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private SaleStatus status;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal subtotal;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal transport;
+
+    @Column(name = "other_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal other;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal donation;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal total;
+
+    @Column(length = 500)
+    private String notes;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL)
+    @OrderBy("id")
+    private List<SaleLine> lines = new ArrayList<>();
+
+    public void addLine(SaleLine line) {
+        line.setSale(this);
+        lines.add(line);
+    }
+}

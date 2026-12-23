@@ -50,7 +50,7 @@ public class KardexService {
             boolean isEntry = m.getDirection() == MovementDirection.IN;
             balance += isEntry ? m.getQuantity() : -m.getQuantity();
             balanceValue = isEntry ? balanceValue.add(cost.totalCost()) : balanceValue.subtract(cost.totalCost());
-            entries.add(new KardexEntryDTO(m.getId(), m.getMovementDate(), m.getDirection(), m.getReason(),
+            entries.add(new KardexEntryDTO(m.getId(), m.getDocumentCode(), m.getMovementDate(), m.getDirection(), m.getReason(),
                     m.getQuantity(), m.getReference(), m.getUnitCost(), perUnit(cost),
                     money(cost.totalCost()), cost.consumptions().stream()
                     .map(c -> new LotConsumptionDTO(c.lotMovementId(), c.quantity(), money(c.unitCost()), money(c.value())))

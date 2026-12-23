@@ -14,18 +14,25 @@ public enum MovementReason {
     CUSTOMER_RETURN(IN),
     REPAIRED(IN),
     INITIAL_BALANCE(IN),
+    // Created only by the sales module, never typed by a person
+    SALE_CANCELLATION(IN),
+    SALE(OUT),
     // Stock out
     SUPPLIER_RETURN(OUT),
     REPAIR(OUT),
     // Both directions
     DONATION(IN, OUT),
     ADJUSTMENT(IN, OUT);
-    // SALE is reserved for the sales epic.
 
     private final Set<MovementDirection> directions;
 
     MovementReason(MovementDirection first, MovementDirection... rest) {
         this.directions = EnumSet.of(first, rest);
+    }
+
+    /** Sale movements are created by the sales module. */
+    public boolean isManual() {
+        return this != SALE && this != SALE_CANCELLATION;
     }
 
     public boolean allows(MovementDirection direction) {

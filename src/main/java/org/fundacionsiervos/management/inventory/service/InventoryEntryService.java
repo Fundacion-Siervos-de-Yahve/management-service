@@ -34,12 +34,13 @@ public class InventoryEntryService {
     private final ProductRepository productRepository;
     private final SupplierRepository supplierRepository;
     private final PeriodGuard periodGuard;
+    private final DocumentNumberService documentNumbers;
     private final ProductService productService;
 
     /** All lines are saved in one transaction: any failure rolls everything back. */
     @Transactional
     public List<InventoryMovementResponseDTO> registerEntry(InventoryEntryRequestDTO request) {
-        if (!request.reason().allows(MovementDirection.IN)) {
+        if (!request.reason().allows(MovementDirection.IN) || !request.reason().isManual()) {
             throw new InvalidMovementException("El motivo " + request.reason() + " no es un motivo de ingreso");
         }
         if (request.movementDate().isAfter(LocalDate.now())) {
@@ -54,6 +55,7 @@ public class InventoryEntryService {
         String reference = request.reference() == null || request.reference().isBlank()
                 ? null : request.reference().trim();
 
+        String documentCode = documentNumbers.next(DocumentNumberService.ENTRY_PREFIX, request.movementDate());
         MovementLinesValidator.assertNoRepeatedProducts(request.lines().stream().map(l -> l.productId()).toList());
 
         log.debug("Registering entry: supplierId={}, reason={}, date={}, lines={}",
@@ -76,6 +78,7 @@ public class InventoryEntryService {
                     .quantity(line.quantity())
                     .movementDate(request.movementDate())
                     .reference(reference)
+                    .documentCode(documentCode)
                     .unitCost(line.unitCost())
                     .build());
 
