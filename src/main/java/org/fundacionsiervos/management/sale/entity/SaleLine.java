@@ -52,4 +52,7 @@ public class SaleLine {
 
     @Column(name = "returned_quantity", nullable = false)
     private int returnedQuantity;
+
+    @Column(name = "supplier_paid_date")
+    private java.time.LocalDate supplierPaidDate;
 }
