@@ -10,11 +10,12 @@ COPY src src
 RUN ./gradlew --no-daemon bootJar -x test \
     && cp "$(ls build/libs/*.jar | grep -v plain | head -n 1)" application.jar
 
-# ---- Runtime stage: small JRE image running as a non-root user ----
+# ---- Runtime stage: small JRE image; the application runs as a non-root user ----
 FROM eclipse-temurin:21-jre-alpine
-RUN addgroup -S app && adduser -S app -G app
+RUN apk add --no-cache su-exec && addgroup -S app && adduser -S app -G app && mkdir -p /data/receipts
 WORKDIR /app
 COPY --from=build /workspace/application.jar application.jar
-USER app
+COPY --chmod=755 scripts/start-app.sh start-app.sh
+ENV RECEIPTS_DIR=/data/receipts
 EXPOSE 8055
-ENTRYPOINT ["java", "-jar", "application.jar"]
+ENTRYPOINT ["/app/start-app.sh"]

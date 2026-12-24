@@ -32,6 +32,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -200,6 +201,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleUnreadableRequest(Exception ex) {
         log.warn("Unreadable request: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", INVALID_REQUEST_MESSAGE));
+    }
+
+    /** The browser closed the connection while receiving the answer: nothing failed and nothing can be sent. */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientGone(AsyncRequestNotUsableException ex) {
+        log.debug("The client closed the connection: {}", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

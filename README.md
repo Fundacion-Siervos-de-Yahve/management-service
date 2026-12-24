@@ -41,6 +41,34 @@ curl -b cookies.txt http://localhost:8055/v1/management/suppliers
 
 ---
 
+## Receipts and backups
+| What | Where (default) | Setting |
+|---|---|---|
+| Receipt files (photos, PDF) | `../inventario-datos/comprobantes` | `DATA_DIR` |
+| Backups | `../inventario-respaldos` | `BACKUP_DIR` |
+
+Both are normal folders next to this project. The database keeps only the name of each receipt file, so **the database and the folder always go together**. When the API runs outside Docker it uses `RECEIPTS_DIR` (same default).
+
+The `backup` service starts with `docker compose up -d`. It keeps one file per day, saved when the computer is turned on and refreshed every hour:
+
+* `base/base-YYYY-MM-DD.sql.gz`: the whole database. All of the last 30 days and the first of each of the last 12 months are kept.
+* `comprobantes/`: a copy of every receipt. Nothing is removed from it.
+
+```bash
+docker compose logs backup                          # what was saved, or why it failed
+docker compose run --rm --no-deps backup once       # a backup right now
+./scripts/restore.sh base-2026-12-23.sql.gz         # put a backup back (asks for confirmation)
+```
+
+If a new copy is less than half the size of the one it replaces, the old one is kept as `antes-de-reducirse-*.sql.gz`.
+
+`restore.sh` first saves the current data as `antes-de-restaurar-*.sql.gz`. It needs `bash` (on Windows, Git Bash).
+
+**The backups are on the same computer as the data:** if its disk fails, both are lost. Copy `inventario-respaldos` to a USB drive now and then. Also keep a copy of `.env`.
+
+
+---
+
 ## Numbering
 To continue the paper books, set in `.env` before saving the first document:
 

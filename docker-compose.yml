@@ -34,6 +34,7 @@ services:
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       SERVER_PORT: 8055
+      RECEIPTS_DIR: /data/receipts
       APP_INITIAL_USERS: ${APP_INITIAL_USERS:-}
       APP_ADMIN_USERS: ${APP_ADMIN_USERS:-}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
@@ -46,6 +47,9 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:4200,http://localhost:5173}
       SPRING_JPA_SHOW_SQL: "false"
       APP_LOG_LEVEL: ${APP_LOG_LEVEL:-INFO}
+    volumes:
+      # Receipt files live in a normal folder of the computer, not inside Docker.
+      - ${DATA_DIR:-../inventario-datos}/comprobantes:/data/receipts
     ports:
       - "${BACKEND_PORT:-8055}:8055"
     healthcheck:
@@ -54,6 +58,26 @@ services:
       timeout: 5s
       retries: 12
       start_period: 40s
+
+  # Copies of the database and the receipts (one per day, refreshed hourly). It starts with the database, with or without the API.
+  backup:
+    image: mysql:8.4
+    container_name: sg-backup
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    entrypoint: ["bash", "/usr/local/bin/backup.sh"]
+    command: ["loop"]
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      TZ: ${TZ:-America/Guayaquil}
+    volumes:
+      - ./scripts/backup.sh:/usr/local/bin/backup.sh:ro
+      - ${BACKUP_DIR:-../inventario-respaldos}:/backups
+      - ${DATA_DIR:-../inventario-datos}/comprobantes:/receipts
 
 volumes:
   mysql_data:
