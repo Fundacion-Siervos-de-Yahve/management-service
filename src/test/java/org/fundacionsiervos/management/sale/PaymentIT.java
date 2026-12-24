@@ -2,11 +2,16 @@ package org.fundacionsiervos.management.sale;
 
 import org.fundacionsiervos.management.product.entity.Product;
 import org.fundacionsiervos.management.support.AbstractIntegrationTest;
+import org.fundacionsiervos.management.sale.receipt.LegacyReceiptMover;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,7 +52,10 @@ class PaymentIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.balance").value(0.0))
                 .andExpect(jsonPath("$.payments[1].bankAccount.number").value("3459342000"));
         Long transfer = jdbc.queryForObject("SELECT id FROM sale_payments WHERE method = 'TRANSFER'", Long.class);
-        byte[] image = {1, 2, 3};
+        BufferedImage picture = new BufferedImage(40, 20, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(picture, "png", bytes);
+        byte[] image = bytes.toByteArray();
 
         mockMvc.perform(multipart("/payments/{id}/receipt", transfer)
                         .file(new MockMultipartFile("file", "foto.png", "image/png", image)))
@@ -55,7 +63,7 @@ class PaymentIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/payments/{id}/receipt", transfer))
                 .andExpect(content().contentType("image/png")).andExpect(content().bytes(image));
         mockMvc.perform(multipart("/payments/{id}/receipt", transfer)
-                        .file(new MockMultipartFile("file", "x.html", "text/html", image)))
+                        .file(new MockMultipartFile("file", "x.png", "image/png", "<html>".getBytes())))
                 .andExpect(status().isConflict());
         mockMvc.perform(get("/bank-accounts")).andExpect(jsonPath("$.length()").value(2));
     }
@@ -151,5 +159,24 @@ class PaymentIT extends AbstractIntegrationTest {
 
         assertEquals(5.0, jdbc.queryForObject("SELECT unit_cost FROM inventory_movements WHERE reason = 'CUSTOMER_RETURN'", Double.class));
         mockMvc.perform(post("/sales/{id}/cancel", id)).andExpect(status().isConflict());
+    }
+
+    @Autowired
+    private LegacyReceiptMover legacyReceiptMover;
+
+    @Test
+    void receiptsKeptInTheDatabaseMoveToTheFolderUnchanged() throws Exception {
+        mockMvc.perform(post("/sales").contentType(JSON).content(sale(
+                        "[{\"method\":\"TRANSFER\",\"amount\":30,\"bankAccountId\":" + accountId + "}]")))
+                .andExpect(status().isCreated());
+        Long payment = jdbc.queryForObject("SELECT id FROM sale_payments", Long.class);
+        byte[] old = "%PDF-1.4 old receipt".getBytes();
+        jdbc.update("INSERT INTO payment_receipts (payment_id, content) VALUES (?, ?)", payment, old);
+        jdbc.update("UPDATE sale_payments SET receipt_name = 'viejo.pdf', receipt_type = 'application/pdf'");
+
+        legacyReceiptMover.run(null);
+
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM payment_receipts", Integer.class));
+        mockMvc.perform(get("/payments/{id}/receipt", payment)).andExpect(content().bytes(old));
     }
 }

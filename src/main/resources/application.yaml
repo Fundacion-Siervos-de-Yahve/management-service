@@ -46,6 +46,9 @@ spring:
     locations: "classpath:db/migration"
 
 app:
+  receipts:
+    # Folder of the receipt files. It has to be backed up together with the database.
+    dir: ${RECEIPTS_DIR:../inventario-datos/comprobantes}
   # Where the numbering continues from the foundation's paper books. Only used before the first document
   # is saved; the entry, exit and proforma numbers apply to "year" and restart at 1 the next one.
   sales:

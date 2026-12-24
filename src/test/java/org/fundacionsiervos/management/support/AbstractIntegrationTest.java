@@ -27,7 +27,7 @@ import java.math.BigDecimal;
  * with Flyway migrations applied. Requires Docker.
  * Every test leaves the database empty (see {@link #cleanDatabase()}).
  */
-@SpringBootTest(properties = "app.inventory.auto-close=false")
+@SpringBootTest(properties = {"app.inventory.auto-close=false", "app.receipts.dir=build/test-receipts"})
 @AutoConfigureMockMvc
 @WithMockUser(username = AbstractIntegrationTest.TEST_USERNAME)
 public abstract class AbstractIntegrationTest {
