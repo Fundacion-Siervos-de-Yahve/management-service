@@ -42,6 +42,10 @@ public class SalePayment extends CreatedByUser {
     @Column(name = "receipt_name", length = 150)
     private String receiptName;
 
+    /** Where the file is inside the receipts folder. */
+    @Column(name = "receipt_file", length = 100)
+    private String receiptFile;
+
     @Column(name = "receipt_type", length = 100)
     private String receiptType;
 

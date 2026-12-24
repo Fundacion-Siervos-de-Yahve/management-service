@@ -64,6 +64,9 @@ class ProductServiceTest {
     @Spy
     private CodeGenerator codeGenerator;
 
+    @Mock
+    private org.fundacionsiervos.management.change.service.ChangeLogger changeLogger;
+
     @InjectMocks
     private ProductService productService;
 

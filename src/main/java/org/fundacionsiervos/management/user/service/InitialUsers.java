@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.user.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.user.entity.AppUser;
+import org.fundacionsiervos.management.user.entity.Role;
 import org.fundacionsiervos.management.user.repository.AppUserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -28,29 +29,38 @@ public class InitialUsers implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
     private final String configured;
+    private final String admins;
 
     public InitialUsers(AppUserRepository userRepository, PasswordEncoder passwordEncoder, Clock clock,
-                        @Value("${app.security.initial-users:}") String configured) {
+                        @Value("${app.security.initial-users:}") String configured,
+                        @Value("${app.security.admin-users:}") String admins) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
         this.configured = configured;
+        this.admins = admins;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        for (String entry : configured.split(USER_SEPARATOR)) {
-            if (!entry.isBlank()) {
-                create(entry.strip());
-            }
-        }
-        if (userRepository.count() == 0) {
-            log.warn("There are no users and nobody can log in. Set APP_INITIAL_USERS and restart.");
+        createAll(admins, true);
+        createAll(configured, false);
+        if (!userRepository.existsByRoleAndActiveTrue(Role.ADMIN)) {
+            log.warn("There is no administrator. Set APP_ADMIN_USERS and restart.");
         }
     }
 
-    private void create(String entry) {
+    private void createAll(String entries, boolean admin) {
+        for (String entry : entries.split(USER_SEPARATOR)) {
+            if (!entry.isBlank()) {
+                create(entry.strip(), admin);
+            }
+        }
+    }
+
+    /** An existing user keeps its password; being listed as administrator promotes it. */
+    private void create(String entry, boolean admin) {
         String[] fields = entry.split(FIELD_SEPARATOR, FIELDS);
         if (fields.length != FIELDS || fields[0].isBlank() || fields[1].isBlank() || fields[2].isBlank()) {
             // The entry is not logged: it carries a password.
@@ -58,9 +68,13 @@ public class InitialUsers implements ApplicationRunner {
             return;
         }
         String username = fields[0].strip();
-        if (userRepository.findByUsername(username).isEmpty()) {
-            userRepository.save(new AppUser(username, fields[1].strip(), passwordEncoder.encode(fields[2]), LocalDateTime.now(clock)));
+        AppUser user = userRepository.findByUsername(username).orElseGet(() -> {
             log.info("Created initial user '{}'", username);
+            return userRepository.save(new AppUser(username, fields[1].strip(), passwordEncoder.encode(fields[2]),
+                    LocalDateTime.now(clock)));
+        });
+        if (admin) {
+            user.promoteToAdmin();
         }
     }
 }

@@ -21,7 +21,7 @@ public class SaleLine {
     @JoinColumn(name = "sale_id", nullable = false)
     private Sale sale;
 
-    @Column(name = "product_id", nullable = false)
+    @Column(name = "product_id")
     private Long productId;
 
     @Column(name = "full_code", nullable = false, length = 60)
@@ -34,7 +34,7 @@ public class SaleLine {
     private String variant;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "acquisition_type", nullable = false, length = 30)
+    @Column(name = "acquisition_type", length = 30)
     private AcquisitionType acquisitionType;
 
     @Column(nullable = false)
@@ -55,6 +55,9 @@ public class SaleLine {
 
     @Column(name = "supplier_paid_date")
     private java.time.LocalDate supplierPaidDate;
+
+    @Column(name = "supplier_paid_amount", precision = 12, scale = 2)
+    private BigDecimal supplierPaidAmount;
 
     @Column(name = "supplier_paid_by", length = 50)
     private String supplierPaidBy;

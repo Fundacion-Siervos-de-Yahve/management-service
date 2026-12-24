@@ -9,11 +9,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface SalePaymentRepository extends JpaRepository<SalePayment, Long> {
-    /** Money received between two days for sales that are still valid. */
+    /** Money received between two days. A later cancellation does not remove it: its refund is listed apart. */
     @Query("""
         SELECT p FROM SalePayment p JOIN FETCH p.sale s JOIN FETCH s.customer LEFT JOIN FETCH p.bankAccount
         WHERE p.date BETWEEN :from AND :to
-          AND s.status = org.fundacionsiervos.management.sale.entity.SaleStatus.ACTIVE
         ORDER BY p.date, p.id
     """)
     List<SalePayment> findReceived(@Param("from") LocalDate from, @Param("to") LocalDate to);

@@ -12,12 +12,18 @@ The OpenAPI documentation automatically detects and displays all available endpo
 ---
 
 ## Users and login
-Every endpoint needs a logged-in user (except `/auth/login` and the API description). All users have the same permissions.
+Every endpoint needs a logged-in user (except `/auth/login` and the API description). `/users` and `/changes` are for administrators.
 
 Set the first users in `.env`; only the ones that do not exist yet are created on start:
 
 ```bash
 APP_INITIAL_USERS="maria:María Pérez:a-long-password;juan:Juan Vera:another-password"
+```
+
+Administrators use the same format in `APP_ADMIN_USERS`; an existing user listed there is promoted. They manage users and see the change history.
+
+```bash
+APP_ADMIN_USERS="admin:Administrador:a-long-password"
 ```
 
 * The format is `username:Full name:password`, separated by `;`. A password may contain `:` but not `;`.
@@ -32,6 +38,55 @@ curl -b cookies.txt http://localhost:8055/v1/management/suppliers
 
 * Behind HTTPS, set `SESSION_COOKIE_SECURE=true`. The session lasts `SESSION_TIMEOUT` (12h) without activity.
 * The frontend and the API must be on the same site (the cookie is `SameSite=Strict`).
+
+---
+
+## Receipts and backups
+| What | Where (default) | Setting |
+|---|---|---|
+| Receipt files (photos, PDF) | `../inventario-datos/comprobantes` | `DATA_DIR` |
+| Backups | `../inventario-respaldos` | `BACKUP_DIR` |
+
+Both are normal folders next to this project. The database keeps only the name of each receipt file, so **the database and the folder always go together**. When the API runs outside Docker it uses `RECEIPTS_DIR` (same default).
+
+The `backup` service starts with `docker compose up -d`. It keeps one file per day, saved when the computer is turned on and refreshed every hour:
+
+* `base/base-YYYY-MM-DD.sql.gz`: the whole database. All of the last 30 days and the first of each of the last 12 months are kept.
+* `comprobantes/`: a copy of every receipt. Nothing is removed from it.
+
+```bash
+docker compose logs backup                          # what was saved, or why it failed
+docker compose run --rm --no-deps backup once       # a backup right now
+./scripts/restore.sh base-2026-12-23.sql.gz         # put a backup back (asks for confirmation)
+```
+
+If a new copy is less than half the size of the one it replaces, the old one is kept as `antes-de-reducirse-*.sql.gz`.
+
+`restore.sh` first saves the current data as `antes-de-restaurar-*.sql.gz`. It needs `bash` (on Windows, Git Bash).
+
+**The backups are on the same computer as the data:** if its disk fails, both are lost. Copy `inventario-respaldos` to a USB drive now and then. Also keep a copy of `.env`.
+
+
+---
+
+## Numbering
+To continue the paper books, set in `.env` before saving the first document:
+
+```bash
+SALES_FIRST_NUMBER=726     # next sales note
+NUMBERING_YEAR=2026        # year the three values below apply to; later years start at 1
+FIRST_ENTRY_NUMBER=88      # IMC 26-088
+FIRST_EXIT_NUMBER=14       # EMC 26-014
+```
+
+`FIRST_PROFORMA_NUMBER` works the same way. Once a document exists, its sequence continues from the database.
+
+---
+
+## Printed documents
+`/documents/*?format=PDF|XLSX` builds the sales note, proforma, stock entry and exit, sales sheets, Quito report, inventory annex and kardex. Each one is described once in `document/service` and written as Excel (Apache POI) and PDF (openhtmltopdf), so both match. Fonts (Carlito and Liberation Sans, open licences) and the logo are in `src/main/resources/documents`.
+
+To look at samples: `DOCUMENT_SAMPLES=/some/folder ./gradlew test --tests '*DocumentIT' --rerun-tasks`.
 
 ---
 

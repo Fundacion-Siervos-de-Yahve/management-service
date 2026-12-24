@@ -2,6 +2,7 @@ package org.fundacionsiervos.management.sale.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import org.fundacionsiervos.management.sale.entity.PaymentMethod;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,7 +20,11 @@ public record SaleReturnRequestDTO(
         BigDecimal refund,
 
         @Size(max = 500, message = "La observación es demasiado larga")
-        String notes
+        String notes,
+
+        PaymentMethod refundMethod,
+
+        Long bankAccountId
 ) {
     public record Line(
             @NotNull(message = "La línea de la venta es obligatoria")

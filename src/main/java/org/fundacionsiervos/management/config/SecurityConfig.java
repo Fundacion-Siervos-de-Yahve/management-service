@@ -19,6 +19,13 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import jakarta.servlet.http.HttpServletResponse;
+import org.fundacionsiervos.management.user.entity.Role;
+import org.fundacionsiervos.management.user.repository.AppUserRepository;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -32,24 +39,35 @@ public class SecurityConfig {
     private static final String ALL_PATHS = "/**";
     private static final List<String> ALLOWED_METHODS = List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
     private static final String[] PUBLIC_PATHS = {"/auth/login", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error"};
+    private static final String[] ADMIN_PATHS = {"/users/**", "/changes/**"};
+    private static final String FORBIDDEN_BODY = "{\"message\":\"Solo un administrador puede hacer esto\"}";
     private static final String LOGIN_REQUIRED_BODY = "{\"message\":\"Debe ingresar con su usuario y contraseña\"}";
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository,
+                                            AppUserRepository userRepository) throws Exception {
         return http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .securityContext(context -> context.securityContextRepository(contextRepository))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(PUBLIC_PATHS).permitAll()
+                        .requestMatchers(ADMIN_PATHS).hasRole(Role.ADMIN.name())
                         .anyRequest().authenticated())
-                .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) -> {
-                    response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                    response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-                    response.getWriter().write(LOGIN_REQUIRED_BODY);
-                }))
+                .addFilterBefore(new ActiveUserFilter(userRepository), AuthorizationFilter.class)
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, exception) ->
+                                reject(response, HttpStatus.UNAUTHORIZED, LOGIN_REQUIRED_BODY))
+                        .accessDeniedHandler((request, response, exception) ->
+                                reject(response, HttpStatus.FORBIDDEN, FORBIDDEN_BODY)))
                 .build();
+    }
+
+    private static void reject(HttpServletResponse response, HttpStatus status, String body) throws IOException {
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.getWriter().write(body);
     }
 
     @Bean
@@ -59,6 +77,8 @@ public class SecurityConfig {
         cors.setAllowedMethods(ALLOWED_METHODS);
         cors.setAllowedHeaders(List.of(CorsConfiguration.ALL));
         cors.setAllowCredentials(true);
+        // The name of a downloaded file travels in this header.
+        cors.setExposedHeaders(List.of(HttpHeaders.CONTENT_DISPOSITION));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration(ALL_PATHS, cors);
         return source;

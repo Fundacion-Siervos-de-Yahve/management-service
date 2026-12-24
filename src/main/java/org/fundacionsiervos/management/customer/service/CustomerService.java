@@ -1,5 +1,8 @@
 package org.fundacionsiervos.management.customer.service;
 
+import org.fundacionsiervos.management.change.service.Snapshots;
+import org.fundacionsiervos.management.change.service.ChangeLogger;
+import org.fundacionsiervos.management.change.entity.ChangedEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.customer.dto.CustomerRequestDTO;
@@ -20,6 +23,7 @@ public class CustomerService {
     private static final int FIRST_CODE = 1;
 
     private final CustomerRepository customerRepository;
+    private final ChangeLogger changeLogger;
 
     @Transactional(readOnly = true)
     public List<CustomerResponseDTO> findAll() {
@@ -42,6 +46,7 @@ public class CustomerService {
         customer.setCode(max == null ? FIRST_CODE : max + 1);
         apply(customer, request);
         Customer saved = customerRepository.save(customer);
+        changeLogger.created(ChangedEntity.CUSTOMER, saved.getId(), saved.getName());
         log.info("Customer created: id={}, code={}", saved.getId(), saved.getCode());
         return CustomerResponseDTO.from(saved);
     }
@@ -49,7 +54,9 @@ public class CustomerService {
     @Transactional
     public CustomerResponseDTO update(Long id, CustomerRequestDTO request) {
         Customer customer = get(id);
+        var before = Snapshots.of(customer);
         apply(customer, request);
+        changeLogger.changed(ChangedEntity.CUSTOMER, id, customer.getName(), before, Snapshots.of(customer));
         log.info("Customer updated: id={}", id);
         return CustomerResponseDTO.from(customer);
     }

@@ -1,3 +1,5 @@
 /gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+# Scripts run inside Linux containers, also when the project is cloned on Windows.
+*.sh text eol=lf

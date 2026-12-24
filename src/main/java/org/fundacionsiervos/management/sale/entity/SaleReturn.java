@@ -34,4 +34,13 @@ public class SaleReturn extends CreatedByUser {
 
     @Column(length = 500)
     private String notes;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "refund_method", length = 10)
+    private PaymentMethod refundMethod;
+
+    /** Account the money left from, when it was a transfer. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "bank_account_id")
+    private BankAccount bankAccount;
 }

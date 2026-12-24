@@ -10,14 +10,13 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface SaleLineRepository extends JpaRepository<SaleLine, Long> {
-    /** Lines of one modality whose units left the stock in a sale that is still valid. */
+    /** Lines of one modality whose units left the stock, whatever happened to the sale later. */
     @Query("""
         SELECT l FROM SaleLine l JOIN FETCH l.sale s
         WHERE l.acquisitionType = :type AND s.deliveredAt IS NOT NULL
-          AND s.status = org.fundacionsiervos.management.sale.entity.SaleStatus.ACTIVE
         ORDER BY s.deliveredAt, s.number, l.id
     """)
-    List<SaleLine> findSoldByModality(@Param("type") AcquisitionType type);
+    List<SaleLine> findDeliveredByModality(@Param("type") AcquisitionType type);
 
     @Query("SELECT l FROM SaleLine l JOIN FETCH l.sale WHERE l.acquisitionType = :type")
     List<SaleLine> findByModality(@Param("type") AcquisitionType type);

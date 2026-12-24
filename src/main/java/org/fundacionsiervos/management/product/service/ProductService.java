@@ -1,5 +1,8 @@
 package org.fundacionsiervos.management.product.service;
 
+import org.fundacionsiervos.management.change.service.Snapshots;
+import org.fundacionsiervos.management.change.service.ChangeLogger;
+import org.fundacionsiervos.management.change.entity.ChangedEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.category.component.CategoryCodeFormatter;
@@ -44,6 +47,7 @@ public class ProductService {
     private final SupplierRepository supplierRepository;
     private final CategoryRepository categoryRepository;
     private final ProductPriceHistoryService productPriceHistoryService;
+    private final ChangeLogger changeLogger;
 
     @Transactional
     public ProductResponseDTO createProduct(ProductRequestDTO request) {
@@ -76,6 +80,7 @@ public class ProductService {
                 savedProduct.getId(), savedProduct.getCode(), supplier.getId());
 
         productPriceHistoryService.logInitialPrice(savedProduct);
+        changeLogger.created(ChangedEntity.PRODUCT, savedProduct.getId(), label(savedProduct));
 
         return ProductResponseDTO.from(savedProduct);
     }
@@ -167,11 +172,13 @@ public class ProductService {
             return;
         }
 
+        var before = Snapshots.of(product);
         product.setCurrentCostPrice(finalCostPrice);
         product.setCurrentSalePrice(finalSalePrice);
         product.setUtility(newUtility);
 
         productPriceHistoryService.logPriceUpdate(product, oldSalePrice, oldCostPrice, batchId);
+        changeLogger.changed(ChangedEntity.PRODUCT, product.getId(), label(product), before, Snapshots.of(product));
     }
 
     /**
@@ -233,11 +240,13 @@ public class ProductService {
         }
 
         for (Product sibling : siblings) {
+            var before = Snapshots.of(sibling);
             sibling.setCode(finalCode);
             sibling.setQuitoCode(resolvedQuitoCode);
             sibling.setName(resolvedName);
             sibling.setAcquisitionType(resolvedType);
             sibling.setCategory(finalCategory);
+            changeLogger.changed(ChangedEntity.PRODUCT, sibling.getId(), label(sibling), before, Snapshots.of(sibling));
         }
 
         log.info("Updated {} records for product group (supplierId={}, categoryId={}, code='{}')",
@@ -261,7 +270,9 @@ public class ProductService {
         }
 
         log.info("Updating variant label for id={}: '{}' -> '{}'", id, product.getVariant(), cleanVariant);
+        var before = Snapshots.of(product);
         product.setVariant(cleanVariant);
+        changeLogger.changed(ChangedEntity.PRODUCT, id, label(product), before, Snapshots.of(product));
 
         return ProductResponseDTO.from(product);
     }
@@ -327,11 +338,17 @@ public class ProductService {
 
         Product savedVariant = productRepository.save(newVariant);
         productPriceHistoryService.logInitialPrice(savedVariant);
+        changeLogger.created(ChangedEntity.PRODUCT, savedVariant.getId(), label(savedVariant));
 
         log.info("Variant successfully created: id={}, code='{}', variant='{}'",
                 savedVariant.getId(), savedVariant.getCode(), savedVariant.getVariant());
 
         return ProductResponseDTO.from(savedVariant);
+    }
+
+    private static String label(Product product) {
+        String variant = product.getVariant() == null ? "" : ", " + product.getVariant();
+        return product.getName() + variant;
     }
 
     private Supplier findSupplier(Long id) {

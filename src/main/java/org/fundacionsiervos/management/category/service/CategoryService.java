@@ -1,5 +1,8 @@
 package org.fundacionsiervos.management.category.service;
 
+import org.fundacionsiervos.management.change.service.Snapshots;
+import org.fundacionsiervos.management.change.service.ChangeLogger;
+import org.fundacionsiervos.management.change.entity.ChangedEntity;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.category.component.CategoryCodeFormatter;
 import org.fundacionsiervos.management.category.dto.CategoryRequestDTO;
@@ -23,11 +26,14 @@ public class CategoryService {
     private final CategoryRepository categoryRepository;
     private final CategoryCodeFormatter categoryCodeFormatter;
     private final CodeGenerator codeGenerator;
+    private final ChangeLogger changeLogger;
 
-    public CategoryService(CategoryRepository categoryRepository, CategoryCodeFormatter categoryCodeFormatter, CodeGenerator codeGenerator) {
+    public CategoryService(CategoryRepository categoryRepository, CategoryCodeFormatter categoryCodeFormatter, CodeGenerator codeGenerator,
+                           ChangeLogger changeLogger) {
         this.categoryRepository = categoryRepository;
         this.categoryCodeFormatter = categoryCodeFormatter;
         this.codeGenerator = codeGenerator;
+        this.changeLogger = changeLogger;
     }
 
     @Transactional
@@ -38,6 +44,7 @@ public class CategoryService {
                 new Category(finalCode, categoryRequest.name())
         );
 
+        changeLogger.created(ChangedEntity.CATEGORY, newCategory.getId(), newCategory.getName());
         log.info("New Category created {}", newCategory.getCode());
 
         return CategoryResponseDTO.ofCreated(newCategory, categoryRequest);
@@ -63,6 +70,7 @@ public class CategoryService {
             throw new DefaultCategoryProtectedException();
         }
 
+        var before = Snapshots.of(category);
         if (categoryRequestDTO.hasCode()) {
             String requestedCode = categoryRequestDTO.code();
 
@@ -75,6 +83,7 @@ public class CategoryService {
         }
 
         category.setName(categoryRequestDTO.name());
+        changeLogger.changed(ChangedEntity.CATEGORY, id, category.getName(), before, Snapshots.of(category));
         log.info("Category updated: id={}, code={}", id, category.getCode());
 
         return CategoryResponseDTO.of(category);

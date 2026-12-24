@@ -1,0 +1,5 @@
+ALTER TABLE suppliers
+    ADD COLUMN national_id VARCHAR(20) NULL,
+    ADD COLUMN address VARCHAR(255) NULL,
+    ADD COLUMN phone VARCHAR(30) NULL,
+    ADD COLUMN notes VARCHAR(500) NULL;

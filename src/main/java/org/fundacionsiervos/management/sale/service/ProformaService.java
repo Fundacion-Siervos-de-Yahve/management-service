@@ -1,5 +1,8 @@
 package org.fundacionsiervos.management.sale.service;
 
+import org.fundacionsiervos.management.change.service.Snapshots;
+import org.fundacionsiervos.management.change.service.ChangeLogger;
+import org.fundacionsiervos.management.change.entity.ChangedEntity;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fundacionsiervos.management.common.code.ProductCodes;
@@ -30,6 +33,7 @@ public class ProformaService {
     private final ProductRepository productRepository;
     private final CustomerService customerService;
     private final DocumentNumberService documentNumbers;
+    private final ChangeLogger changeLogger;
 
     @Transactional(readOnly = true)
     public List<ProformaResponseDTO> findAll() {
@@ -48,6 +52,7 @@ public class ProformaService {
         proforma.setNumber(documentNumbers.nextNumber(DocumentNumberService.PROFORMA_PREFIX, request.date()));
         apply(proforma, request);
         Proforma saved = proformaRepository.save(proforma);
+        changeLogger.created(ChangedEntity.PROFORMA, saved.getId(), label(saved));
         log.info("Proforma created: id={}, number={}", saved.getId(), saved.getNumber());
         return ProformaResponseDTO.from(saved);
     }
@@ -55,7 +60,9 @@ public class ProformaService {
     @Transactional
     public ProformaResponseDTO update(Long id, ProformaRequestDTO request) {
         Proforma proforma = getOpen(id);
+        var before = Snapshots.of(proforma);
         apply(proforma, request);
+        changeLogger.changed(ChangedEntity.PROFORMA, id, label(proforma), before, Snapshots.of(proforma));
         log.info("Proforma updated: id={}", id);
         return ProformaResponseDTO.from(proforma);
     }
@@ -64,6 +71,10 @@ public class ProformaService {
     @Transactional
     public void markConverted(Long id, Long saleId) {
         getOpen(id).setSaleId(saleId);
+    }
+
+    private static String label(Proforma proforma) {
+        return "Proforma %03d-%d".formatted(proforma.getNumber(), proforma.getYear());
     }
 
     private Proforma get(Long id) {
@@ -83,6 +94,9 @@ public class ProformaService {
         proforma.setCustomer(customerService.get(request.customerId()));
         proforma.getLines().clear();
         for (SaleRequestDTO.Line line : request.lines()) {
+            if (line.productId() == null) {
+                throw new SaleRuleException("La proforma solo admite artículos");
+            }
             Product product = productRepository.findByIdWithDetails(line.productId())
                     .orElseThrow(() -> new ProductNotFoundException(line.productId()));
             ProformaLine item = new ProformaLine();

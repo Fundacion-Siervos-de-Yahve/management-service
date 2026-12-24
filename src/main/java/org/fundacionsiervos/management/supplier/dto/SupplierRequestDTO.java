@@ -17,8 +17,24 @@ public record SupplierRequestDTO (
 
         @NotBlank(message = "El nombre del proveedor es obligatorio.")
         @Size(max = 150)
-        String name
+        String name,
+
+        @Size(max = 20, message = "La cédula admite hasta 20 caracteres")
+        String nationalId,
+
+        @Size(max = 255, message = "La dirección admite hasta 255 caracteres")
+        String address,
+
+        @Size(max = 30, message = "El teléfono admite hasta 30 caracteres")
+        String phone,
+
+        @Size(max = 500, message = "Las observaciones admiten hasta 500 caracteres")
+        String notes
 ) {
+    public SupplierRequestDTO(String code, String name) {
+        this(code, name, null, null, null, null);
+    }
+
     public boolean hasCode () {
         return StringUtils.hasText(code);
     }

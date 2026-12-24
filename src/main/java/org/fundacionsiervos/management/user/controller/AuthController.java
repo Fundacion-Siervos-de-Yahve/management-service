@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.fundacionsiervos.management.user.dto.LoginRequestDTO;
+import org.fundacionsiervos.management.user.dto.UserRequestDTOs;
+import org.fundacionsiervos.management.user.service.UserAdminService;
 import org.fundacionsiervos.management.user.dto.UserResponseDTO;
 import org.fundacionsiervos.management.user.repository.AppUserRepository;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,7 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
     private final AppUserRepository userRepository;
+    private final UserAdminService userAdminService;
 
     @PostMapping("/login")
     public UserResponseDTO login(@Valid @RequestBody LoginRequestDTO body, HttpServletRequest request,
@@ -45,6 +48,12 @@ public class AuthController {
         return user(authentication.getName());
     }
 
+    @PutMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changeOwnPassword(Authentication authentication, @Valid @RequestBody UserRequestDTOs.OwnPassword body) {
+        userAdminService.changeOwnPassword(authentication.getName(), body.currentPassword(), body.password());
+    }
+
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
@@ -53,7 +62,7 @@ public class AuthController {
 
     private UserResponseDTO user(String username) {
         return userRepository.findByUsername(username)
-                .map(u -> new UserResponseDTO(u.getUsername(), u.getFullName()))
+                .map(UserResponseDTO::from)
                 .orElseThrow();
     }
 }

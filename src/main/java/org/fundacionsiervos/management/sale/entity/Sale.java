@@ -71,6 +71,18 @@ public class Sale extends CreatedByUser {
     @Column(name = "cancelled_by", length = 50)
     private String cancelledBy;
 
+    /** Money given back when the sale was cancelled. */
+    @Column(name = "cancel_refund", precision = 12, scale = 2)
+    private BigDecimal cancelRefund;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancel_refund_method", length = 10)
+    private PaymentMethod cancelRefundMethod;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cancel_refund_account_id")
+    private BankAccount cancelRefundAccount;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -64,5 +65,24 @@ class AuthIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(credentials("wrong")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("El usuario o la contraseña no son correctos"));
+    }
+
+    @Test
+    void aUserChangesTheirOwnPasswordKnowingTheCurrentOne() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mockMvc.perform(post("/auth/login").session(session).contentType(MediaType.APPLICATION_JSON).content(credentials(PASSWORD)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/auth/password").session(session).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"wrong\",\"password\":\"new-password\"}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(put("/auth/password").session(session).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"" + PASSWORD + "\",\"password\":\"new-password\"}"))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(credentials(PASSWORD)))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(credentials("new-password")))
+                .andExpect(status().isOk());
     }
 }

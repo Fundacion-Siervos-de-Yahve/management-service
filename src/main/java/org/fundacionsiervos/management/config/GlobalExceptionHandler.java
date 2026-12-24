@@ -6,6 +6,7 @@ import org.fundacionsiervos.management.category.exception.CategoryNotFoundExcept
 import org.fundacionsiervos.management.category.exception.DefaultCategoryProtectedException;
 import org.fundacionsiervos.management.common.exception.InvalidCodeException;
 import org.fundacionsiervos.management.customer.exception.CustomerAlreadyExistsException;
+import org.fundacionsiervos.management.document.service.DocumentNotFoundException;
 import org.fundacionsiervos.management.customer.exception.CustomerNotFoundException;
 import org.fundacionsiervos.management.inventory.exception.ClosedPeriodException;
 import org.fundacionsiervos.management.inventory.exception.ClosingNotFoundException;
@@ -26,10 +27,12 @@ import org.slf4j.MDC;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.fundacionsiervos.management.user.service.UserRuleException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -52,6 +55,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<Map<String, String>> handleBadCredentials(AuthenticationException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(buildResponse(BAD_CREDENTIALS_MESSAGE));
+    }
+
+    @ExceptionHandler(DocumentNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleDocumentNotFound(DocumentNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(buildResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(UserRuleException.class)
+    public ResponseEntity<Map<String, String>> handleUserRule(UserRuleException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(buildResponse(ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -188,6 +201,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleUnreadableRequest(Exception ex) {
         log.warn("Unreadable request: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", INVALID_REQUEST_MESSAGE));
+    }
+
+    /** The browser closed the connection while receiving the answer: nothing failed and nothing can be sent. */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientGone(AsyncRequestNotUsableException ex) {
+        log.debug("The client closed the connection: {}", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

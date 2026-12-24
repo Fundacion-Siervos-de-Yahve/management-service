@@ -46,9 +46,24 @@ spring:
     locations: "classpath:db/migration"
 
 app:
+  receipts:
+    # Folder of the receipt files. It has to be backed up together with the database.
+    dir: ${RECEIPTS_DIR:../inventario-datos/comprobantes}
+  # Where the numbering continues from the foundation's paper books. Only used before the first document
+  # is saved; the entry, exit and proforma numbers apply to "year" and restart at 1 the next one.
+  sales:
+    first-number: ${SALES_FIRST_NUMBER:1}
+  inventory:
+    numbering:
+      year: ${NUMBERING_YEAR:0}
+      first-entry: ${FIRST_ENTRY_NUMBER:1}
+      first-exit: ${FIRST_EXIT_NUMBER:1}
+      first-proforma: ${FIRST_PROFORMA_NUMBER:1}
   security:
     # username:Full name:password, separated by ';'. Only missing users are created.
     initial-users: ${APP_INITIAL_USERS:}
+    # Same format. These are administrators; an existing user listed here is promoted.
+    admin-users: ${APP_ADMIN_USERS:}
   cors:
     # Comma-separated list of frontend origins (Angular dev server, React dev server)
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:3000}
